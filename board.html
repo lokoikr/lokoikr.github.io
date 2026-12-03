@@ -265,6 +265,24 @@
   .daychip button { all: unset; cursor: pointer; margin-left: auto; font-size: 13px; color: var(--ink-2); text-decoration: underline; }
   .cal-mob { display: none; }
   .cal-mid { display: none; }
+  /* 로그인·프로필 */
+  .auth { display: inline-flex; align-items: center; margin-right: 8px; }
+  .auth-me { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: 700 14px var(--font-body); padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; max-width: 160px; }
+  .auth-me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .auth-page { max-width: 520px; }
+  .auth-page .fld { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+  .auth-page input:not([type=file]) { font: 16px var(--font-body); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-height: 46px; }
+  .auth-page > .btn { width: 100%; margin-top: 8px; }
+  .auth-page .hint { font-size: 13px; color: var(--ink-3); margin: 6px 0 0; line-height: 1.5; }
+  .auth-page .msg-ok, .auth-page .msg-err { margin-top: 10px; }
+  .auth-page .sec-t { font-size: 16px; margin: 28px 0 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .pf-row { display: flex; gap: 16px; align-items: center; margin: 8px 0 4px; }
+  .pf-av { width: 88px; height: 88px; border-radius: 50%; overflow: hidden; background: var(--bg-soft); display: grid; place-items: center; font-size: 40px; flex: none; box-shadow: 0 0 0 1px var(--line); }
+  .pf-av img { width: 100%; height: 100%; object-fit: cover; }
+  .pf-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .pf-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 759px) { .auth-me span { max-width: 80px; } .auth { margin-right: 4px; } }
   /* 접기 (휴대폰만) */
   .fold-toggle { display: none; }
   .pv-info > summary { display: none; }
@@ -334,6 +352,7 @@
   <div class="wrap">
     <a class="brand" href="index.html" aria-label="LoKo.i"><span class="brand-mark" aria-hidden="true">k</span>LoKo.i</a>
     <div class="header-tools" style="margin-left:auto">
+      <span id="auth" class="auth"></span>
       <label class="hp" for="lang">Language</label>
       <select id="lang" class="lang-select">
         <option value="en">English</option>
@@ -365,6 +384,9 @@
   'use strict';
   var T = {
     ko: {
+      login: '로그인', logout: '로그아웃', loginT: '이메일로 로그인', loginD: '신청서에 쓴 이메일을 넣으면 로그인 링크를 메일로 보내 드려요. 비밀번호는 없어요.', email: '이메일', sendLink: '로그인 링크 받기', linkSent: '등록된 이메일이면 로그인 링크를 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.',
+      bad_email: '이메일 주소를 확인해 주세요.', too_many: '잠시 뒤에 다시 시도해 주세요.', noAccountT: '처음이세요?', noAccount: '신청서를 쓰면 게시판 글과 계정이 함께 만들어져요.', loggedIn: '로그인됐어요.', logoutAsk: '로그아웃할까요? 이 기기에서 내 로그인 정보를 지워요.',
+      editProfile: '프로필 수정', photoPick: '사진 선택', photoRemove: '사진 지우기', photoHint: '프로필 사진은 게시판에 공개돼요. 얼굴 대신 좋아하는 활동이나 부산 풍경 사진도 좋아요. 연락처·다른 사람 얼굴이 담긴 사진은 지워질 수 있어요.', nickL: '닉네임', nickHint: '2~16자. 실명·연락처는 쓰지 마세요. 비우면 자동으로 만들어 드려요.', save: '저장', saved: '저장했어요.', bad_nick: '닉네임에 연락처나 쓸 수 없는 말이 있어요.', bad_photo: '사진을 올리지 못했어요. 다른 사진으로 해 주세요.',
       searchSort: '검색·정렬', detailInfo: '상세 정보',
       back: '목록으로', toTop: '맨 위로', myInfo: '내 정보', noLinkT: '아직 내 글이 없어요', noLinkD: '신청서를 쓰면 게시판 글과 개인 링크가 생겨요. 이 기기에서 자동으로 기억해요.', goMine: '내 글 보기', myCmts: '내가 쓴 댓글', myRooms: '참여 중인 방', myReqs: '신청한 글',
       treeAll: '전체글', treeT: '여행인 글', treeL: '현지인 글', treeCats: '말머리', treeMe: '내 활동', calT: '📅 날짜로 찾기', calHint: '숫자는 그날 부산에 있는 여행인 글 수예요. 누르면 그날 여행인 글과 시간 되는 현지인 글만 보여요.', dayN: '{d} 동행 {n}건', clearDay: '날짜 해제', board: '게시판', commentsN: '댓글 {n}', postedOn: '등록 {d}',
@@ -384,7 +406,7 @@
       sortFit: '잘 맞는 순', sortNew: '최신순', notice: '공지', noticeT: '[필독] 이용 방법과 만남 규칙', staff: 'LoKo.i',
       n1: '신청서를 쓰면 그대로 내 글이 돼요. 이름·사진·연락처는 보이지 않아요.', n2: '마음에 드는 글에 "참여 신청"을 보내요.', n3: '글쓴이가 수락하면 같은 방 사람끼리 연락처와 모임 약속이 보여요. 약속은 직접 잡아요.',
       posts: '모집글 {n}개', prev: '이전', next: '다음', bLocal: '부산', bResident: '부산 거주',
-      loading: '불러오는 중…', foot: '이름·사진·연락처는 게시판에 보이지 않아요. 현지인은 모두 신원 확인을 마친 사람이에요.', close: '닫기',
+      loading: '불러오는 중…', foot: '실명·연락처는 게시판에 보이지 않아요(연락처는 같은 방끼리만). 프로필 사진은 본인이 올렸을 때만 보여요. 현지인은 모두 신원 확인을 마친 사람이에요.', close: '닫기',
       traveler: '여행인', local: '현지인', all: '전체', mine: '신청한 글', search: '검색 (활동·지역·국가)',
       writeT: '여행인으로 글쓰기', writeL: '현지인으로 글쓰기',
       meHello: '{n}님 ({w})', mePublic: '내 글이 게시판에 올라가 있어요.', mePrivate: '내 글이 게시판에 없어요.', hide: '내 글 내리기', show: '내 글 올리기',
@@ -407,6 +429,9 @@
       people: '{n}명', busan: '부산', from_x: '{c} 출신', hideAsk: '내 글을 게시판에서 내릴까요?'
     },
     en: {
+      login: 'Log in', logout: 'Log out', loginT: 'Log in with email', loginD: 'Enter the email from your sign-up form and we’ll email you a login link. No password needed.', email: 'Email', sendLink: 'Email me a login link', linkSent: 'If that email is registered, we sent a login link. Check your inbox (and spam).',
+      bad_email: 'Please check the email address.', too_many: 'Please try again a bit later.', noAccountT: 'New here?', noAccount: 'Fill in the sign-up form and your board post and account are created together.', loggedIn: 'You’re logged in.', logoutAsk: 'Log out? This removes your login from this device.',
+      editProfile: 'Edit profile', photoPick: 'Choose photo', photoRemove: 'Remove photo', photoHint: 'Your profile photo is public on the board. A photo of something you love doing or a Busan view works great instead of your face. Photos with contact details or other people’s faces may be removed.', nickL: 'Nickname', nickHint: '2–16 characters. No real name or contact details. Leave empty to get one made for you.', save: 'Save', saved: 'Saved.', bad_nick: 'The nickname has contact details or words we can’t allow.', bad_photo: 'Couldn’t upload that photo. Please try another one.',
       searchSort: 'Search & sort', detailInfo: 'Details',
       back: 'Back to list', toTop: 'Top', myInfo: 'My info', noLinkT: 'You have no post yet', noLinkD: 'Fill in the sign-up form to get your post and personal link. This device remembers it.', goMine: 'My post', myCmts: 'My comments', myRooms: 'Groups I joined', myReqs: 'My requests',
       treeAll: 'All posts', treeT: 'Travelers', treeL: 'Locals', treeCats: 'Categories', treeMe: 'My activity', calT: '📅 Find by date', calHint: 'Numbers show travelers in Busan that day. Tap a date to see their posts and locals free that day.', dayN: '{d}: {n} posts', clearDay: 'Clear date', board: 'Board', commentsN: '{n} comments', postedOn: 'Posted {d}',
@@ -426,7 +451,7 @@
       sortFit: 'Best match', sortNew: 'Newest', notice: 'Notice', noticeT: '[Read first] How it works & meet-up rules', staff: 'LoKo.i',
       n1: 'Your sign-up form becomes your post. Your name, photo and contact are never shown.', n2: 'Open a post you like and ask to join.', n3: 'When the poster accepts, members see each other’s contacts and the plan, and arrange it themselves.',
       posts: '{n} posts', prev: 'Prev', next: 'Next', bLocal: 'Busan', bResident: 'lives in Busan',
-      loading: 'Loading…', foot: 'Names, photos and contacts never appear here. Every local has passed an ID check.', close: 'Close',
+      loading: 'Loading…', foot: 'Real names and contacts never appear here (contacts only within a group). A profile photo shows only if you add one. Every local has passed an ID check.', close: 'Close',
       traveler: 'Traveler', local: 'Local', all: 'All', mine: 'Requested', search: 'Search (activity, area, country)',
       writeT: 'Post as a traveler', writeL: 'Post as a Busan local',
       meHello: '{n} ({w})', mePublic: 'Your post is on the board.', mePrivate: 'Your post is not on the board.', hide: 'Hide my post', show: 'Show my post',
@@ -449,6 +474,9 @@
       people: '{n} ppl', busan: 'Busan', from_x: 'from {c}', hideAsk: 'Hide your post from the board?'
     },
     zh: {
+      login: '登入', logout: '登出', loginT: '用電子郵件登入', loginD: '輸入報名時的電子郵件，我們會寄登入連結給你。不需要密碼。', email: '電子郵件', sendLink: '寄登入連結給我', linkSent: '如果這個電子郵件有註冊，我們已寄出登入連結。請查看收件匣（含垃圾郵件）。',
+      bad_email: '請確認電子郵件地址。', too_many: '請稍後再試。', noAccountT: '第一次來？', noAccount: '填寫報名表，就會同時建立貼文和帳號。', loggedIn: '已登入。', logoutAsk: '要登出嗎？會清除這台裝置上的登入資訊。',
+      editProfile: '編輯個人檔案', photoPick: '選擇照片', photoRemove: '移除照片', photoHint: '大頭貼會公開在留言板上。用喜歡的活動或釜山風景照代替臉部照片也很好。含聯絡方式或他人臉部的照片可能會被移除。', nickL: '暱稱', nickHint: '2～16 個字。請不要用真名或聯絡方式。留空會自動幫你取。', save: '儲存', saved: '已儲存。', bad_nick: '暱稱含有聯絡方式或不能使用的字。', bad_photo: '照片上傳失敗，請換一張。',
       searchSort: '搜尋・排序', detailInfo: '詳細資訊',
       back: '回列表', toTop: '回頂端', myInfo: '我的資訊', noLinkT: '你還沒有貼文', noLinkD: '填寫報名表就會有貼文和個人連結，這台裝置會自動記住。', goMine: '我的貼文', myCmts: '我的留言', myRooms: '已加入的團', myReqs: '已申請的貼文',
       treeAll: '全部貼文', treeT: '旅人貼文', treeL: '在地人貼文', treeCats: '分類', treeMe: '我的活動', calT: '📅 用日期找', calHint: '數字是當天在釜山的旅人貼文數。點日期只看當天的旅人貼文和有空的在地人。', dayN: '{d}：{n} 篇', clearDay: '取消日期', board: '留言板', commentsN: '留言 {n}', postedOn: '發文 {d}',
@@ -468,7 +496,7 @@
       sortFit: '最契合', sortNew: '最新', notice: '公告', noticeT: '[必讀] 使用方式與見面規則', staff: 'LoKo.i',
       n1: '填寫報名表就是你的貼文。名字、照片、聯絡方式都不會顯示。', n2: '點開喜歡的貼文，申請加入。', n3: '發文者接受後，團員會看到彼此的聯絡方式和約定，自己約時間。',
       posts: '{n} 篇', prev: '上一頁', next: '下一頁', bLocal: '釜山', bResident: '住在釜山',
-      loading: '載入中…', foot: '名字、照片和聯絡方式不會出現在這裡。所有在地人都通過了身分確認。', close: '關閉',
+      loading: '載入中…', foot: '真名和聯絡方式不會出現在這裡（聯絡方式只給同團成員）。大頭貼只有你自己上傳時才會顯示。所有在地人都通過了身分確認。', close: '關閉',
       traveler: '旅人', local: '在地人', all: '全部', mine: '已申請', search: '搜尋（活動、地區、國家）',
       writeT: '以旅人身分發文', writeL: '以釜山在地人身分發文',
       meHello: '{n}（{w}）', mePublic: '你的貼文在留言板上。', mePrivate: '你的貼文不在留言板上。', hide: '隱藏我的貼文', show: '公開我的貼文',
@@ -535,7 +563,8 @@
   function store(k, v) { try { if (v == null) return localStorage.getItem(k); if (v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   // 개인 링크(?t=)는 이 기기에 기억하고 주소창에서는 지움
   token = qs.get('t') || '';
-  if (token && !demo) { store('lokoi_board_t', token); qs.delete('t'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '')); }
+  var justIn = false;
+  if (token && !demo) { justIn = true; store('lokoi_board_t', token); qs.delete('t'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '')); }
   else if (!demo) token = store('lokoi_board_t') || '';
 
   lang = (function () {
@@ -594,8 +623,14 @@
   }
   function route() {
     var id = new URLSearchParams(location.search).get('post');
-    if (!id) { if (state.view) { var cur = state.view === 'notice' ? null : postById(state.view); if (cur) open(cur); else if (state.view === 'notice') openNotice(true); } return; }
-    if (id === 'notice') openNotice(true); else { var p = postById(id); if (p) open(p, null, true); }
+    if (!id) { if (state.view) openView(state.view, true); return; }
+    openView(id, true);
+  }
+  function openView(id, noPush) {
+    if (id === 'notice') return openNotice(noPush);
+    if (id === 'login') return openLogin(noPush);
+    if (id === 'profile') return data.me ? openProfile(noPush) : openLogin(noPush);
+    var p = postById(id); if (p) open(p, null, noPush); else { showList(); render(); }
   }
   function fail(k) { top.textContent = ''; app.textContent = ''; app.appendChild(el('p', 'state', t(k))); }
 
@@ -645,6 +680,7 @@
   // 글쓴이: [국기] 닉네임 ♥52 여행인 · 25-34
   function whoNode(p, withAge, cls, compact) {
     var w = el('span', cls || 'c-who'), c = countryOf(p), f = flag(c);
+    if (p.avatar) { var av = el('img', 'av'); av.src = p.avatar; av.alt = ''; av.loading = 'lazy'; w.appendChild(av); }
     f.title = p.type === 'local' && !/foreign/i.test(p.resident_type || '') ? t('bLocal') : v(c || '?');
     w.appendChild(f);
     w.appendChild(el('span', 'nick', p.nick || v(c || '?')));
@@ -682,8 +718,25 @@
     return d;
   }
 
+  function renderAuth() {
+    var a = document.getElementById('auth'); a.textContent = '';
+    if (data.me) {
+      var b = el('button', 'auth-me'); b.type = 'button';
+      if (data.me.avatar) { var im = el('img', 'av'); im.src = data.me.avatar; im.alt = ''; b.appendChild(im); } else b.appendChild(document.createTextNode('👤 '));
+      b.appendChild(el('span', null, data.me.nick || data.me.name)); b.addEventListener('click', function () { openProfile(); }); a.appendChild(b);
+    } else {
+      var l = el('button', 'btn btn-primary btn-sm', t('login')); l.type = 'button'; l.addEventListener('click', function () { openLogin(); }); a.appendChild(l);
+    }
+  }
+  function logout() {
+    if (!window.confirm(t('logoutAsk'))) return;
+    if (demo) { var q0 = new URLSearchParams(location.search); q0.set('as', 'none'); q0.delete('post'); location.search = q0.toString(); return; }
+    store('lokoi_board_t', ''); token = ''; history.pushState({ v: '' }, '', urlFor('')); showList(); load();
+  }
   function renderTop() {
+    renderAuth();
     top.textContent = '';
+    if (justIn && data.me) { var ok = el('p', 'msg-ok', '✅ ' + t('loggedIn')); ok.style.marginBottom = '10px'; top.appendChild(ok); justIn = false; }
     if (demo) { var dm = el('p', 'msg-info', t('demo')); dm.style.marginBottom = '10px'; top.appendChild(dm); }
     if (data.bad_token) top.appendChild(el('p', 'msg-err', t('badToken')));
   }
@@ -696,11 +749,11 @@
     var box = document.getElementById('prof'); box.textContent = '';
     var c = el('div', 'card prof'), me = data.me; c.appendChild(el('h2', null, t('myInfo')));
     if (!me) {
-      c.appendChild(el('b', null, t('noLinkT'))); c.appendChild(el('p', 'hello', t('noLinkD')));
-      c.appendChild(writeMenu()); box.appendChild(c); return;
+      c.appendChild(el('b', null, t('noLinkT'))); c.appendChild(el('p', 'hello', t('noAccount')));
+      var lb = el('button', 'btn btn-primary', t('login')); lb.type = 'button'; lb.style.marginBottom = '8px'; lb.addEventListener('click', function () { openLogin(); }); c.appendChild(lb);
+      var wm = writeMenu(); wm.querySelector('summary').style.background = '#050A34'; c.appendChild(wm); box.appendChild(c); return;
     }
-    var mp = postById(me.id), w = whoNode(mp || { type: me.type, nick: me.nick, manner: me.manner, country: me.type === 'local' ? 'Korea' : '' }, false);
-    if (!mp) { w.textContent = ''; w.appendChild(el('span', 'nick', me.nick || me.name)); w.appendChild(heartNode(me.manner)); w.appendChild(el('span', 'kind ' + me.type, t(me.type))); }
+    var mp = postById(me.id), w = whoNode(mp || { type: me.type, nick: me.nick, manner: me.manner, avatar: me.avatar, country: me.country, resident_type: me.resident_type, nationality: me.nationality }, false);
     // 휴대폰: 닉네임 줄만 보이고 ▼ 를 누르면 펼침
     c.className = 'card prof foldable' + (state.profOpen ? ' open' : '');
     var tg = el('button', 'fold-toggle'); tg.type = 'button'; tg.setAttribute('aria-expanded', String(!!state.profOpen));
@@ -731,6 +784,8 @@
     item('👥', t('myRooms'), rooms.length, null, rooms.map(function (p) { return [title(p), function () { open(p); }]; }));
     var reqs = (data.posts || []).filter(function (p) { return myStatus(p) === '신청'; });
     item('📨', t('myReqs'), reqs.length, null, reqs.map(function (p) { return [title(p), function () { open(p); }]; }));
+    item('⚙️', t('editProfile'), null, function () { openProfile(); });
+    item('🚪', t('logout'), null, logout);
     c.appendChild(ql);
     if (me.verified) {
       var tg = el('button', 'vis', me.public ? t('hide') : t('show')); tg.type = 'button';
@@ -842,7 +897,7 @@
     var id = new URLSearchParams(location.search).get('post') || '';
     if (!data) return;
     if (!id) { showList(); render(); window.scrollTo(0, listScroll); return; }
-    if (id === 'notice') openNotice(true); else { var p = postById(id); if (p) open(p, null, true); else { showList(); render(); } }
+    openView(id, true);
   });
   function enterPost(id, noPush) {
     if (state.view !== id) {
@@ -974,6 +1029,79 @@
       for (var i = 1; i <= pages; i++) mk(String(i), i, false, i === state.page);
       mk(t('next') + ' ›', state.page + 1, state.page === pages);
     }
+  }
+
+  // 로그인: 비밀번호 없이 이메일로 로그인 링크 받기
+  function openLogin(noPush) {
+    enterPost('login', noPush === true); pageTop(null);
+    var box = el('div', 'auth-page');
+    box.appendChild(el('h1', 'pv-title', '🔑 ' + t('loginT'))); box.appendChild(el('p', 'hello', t('loginD')));
+    var lab = el('label', 'fld', t('email')), inp = el('input'); inp.type = 'email'; inp.autocomplete = 'email'; inp.placeholder = 'name@example.com'; lab.appendChild(inp); box.appendChild(lab);
+    var btn = el('button', 'btn btn-primary', t('sendLink')); btn.type = 'button'; box.appendChild(btn);
+    var msg = el('p', 'msg-ok'); msg.hidden = true; box.appendChild(msg);
+    var err = el('p', 'msg-err'); err.hidden = true; box.appendChild(err);
+    btn.addEventListener('click', function () {
+      var em = inp.value.trim(); err.hidden = msg.hidden = true;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = t('bad_email'); err.hidden = false; return; }
+      btn.disabled = true;
+      var done = function (r) { btn.disabled = false; if (r.ok) { msg.textContent = '📧 ' + t('linkSent'); msg.hidden = false; } else { err.textContent = t(r.error || 'sendFail'); err.hidden = false; } };
+      if (demo) return done({ ok: true });
+      post({ action: 'board_login', email: em, lang: lang }).then(done);
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') btn.click(); });
+    box.appendChild(el('h2', 'sec-t', t('noAccountT'))); box.appendChild(el('p', 'hello', t('noAccount'))); writeButtons(box);
+    pv.appendChild(box); pageBottom(); setTimeout(function () { inp.focus(); }, 50);
+  }
+  // 내 프로필: 사진·닉네임
+  function toAvatar(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var S = 160, cv = document.createElement('canvas'); cv.width = cv.height = S;
+        var m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
+        cv.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, S, S); URL.revokeObjectURL(url);
+        var q = 0.82, d = cv.toDataURL('image/jpeg', q); while (d.length > 28000 && q > 0.3) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); }
+        d.length > 28000 ? no() : ok(d);
+      };
+      img.onerror = function () { no(); }; img.src = url;
+    });
+  }
+  function openProfile(noPush) {
+    var me = data.me; if (!me) return openLogin(noPush);
+    enterPost('profile', noPush === true); pageTop(null);
+    var box = el('div', 'auth-page'), pic = me.avatar || '', changed = false, removed = false;
+    box.appendChild(el('h1', 'pv-title', '⚙️ ' + t('editProfile')));
+    var row = el('div', 'pf-row'), av = el('div', 'pf-av'); row.appendChild(av);
+    function drawAv() { av.textContent = ''; if (pic) { var im = el('img'); im.src = pic; im.alt = ''; av.appendChild(im); } else av.appendChild(el('span', null, '👤')); }
+    drawAv();
+    var col = el('div', 'pf-col'), w = whoNode({ type: me.type, nick: me.nick, manner: me.manner, country: me.country, resident_type: me.resident_type, nationality: me.nationality }, false); col.appendChild(w);
+    var fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true;
+    var pick = el('button', 'btn btn-line btn-sm', '📷 ' + t('photoPick')), rm = el('button', 'btn btn-line btn-sm', t('photoRemove')); pick.type = rm.type = 'button';
+    pick.addEventListener('click', function () { fi.click(); });
+    rm.addEventListener('click', function () { pic = ''; removed = true; changed = false; drawAv(); });
+    fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; if (!f) return; toAvatar(f).then(function (d) { pic = d; changed = true; removed = false; drawAv(); }, function () { err.textContent = t('bad_photo'); err.hidden = false; }); });
+    var bt = el('div', 'pf-btns'); bt.appendChild(pick); bt.appendChild(rm); col.appendChild(bt); col.appendChild(fi);
+    row.appendChild(col); box.appendChild(row);
+    box.appendChild(el('p', 'hint', t('photoHint')));
+    var lab = el('label', 'fld', t('nickL')), ni = el('input'); ni.maxLength = 16; ni.value = me.nickname || ''; ni.placeholder = me.nick || ''; lab.appendChild(ni); box.appendChild(lab);
+    box.appendChild(el('p', 'hint', t('nickHint')));
+    var save = el('button', 'btn btn-primary', t('save')); save.type = 'button'; box.appendChild(save);
+    var msg = el('p', 'msg-ok'); msg.hidden = true; box.appendChild(msg);
+    var err = el('p', 'msg-err'); err.hidden = true; box.appendChild(err);
+    save.addEventListener('click', function () {
+      err.hidden = msg.hidden = true; save.disabled = true;
+      var body = { action: 'board_profile', token: token, nickname: ni.value.trim() };
+      if (changed) body.avatar = pic; if (removed) body.remove_avatar = true;
+      var after = function (r) { save.disabled = false; if (!r.ok) { err.textContent = t(r.error || 'sendFail'); err.hidden = false; return; } msg.textContent = '✅ ' + t('saved'); msg.hidden = false; };
+      if (demo) {
+        me.avatar = pic; if (ni.value.trim()) me.nick = me.nickname = ni.value.trim();
+        (data.posts || []).forEach(function (p) { if (p.id === me.id) { p.avatar = pic; p.nick = me.nick; } (p.comments || []).forEach(function (c) { if (c.mine) { c.who.avatar = pic; c.who.nick = me.nick; } }); });
+        render(); after({ ok: true }); return;
+      }
+      post(body).then(function (r) { after(r); if (r.ok) fetch(cfg.ENDPOINT + '?board=1&lang=' + lang + '&t=' + encodeURIComponent(token)).then(function (x) { return x.json(); }).then(function (d) { if (d.ok) { data = d; render(); } }); });
+    });
+    var lo = el('button', 'btn btn-line btn-sm', '🚪 ' + t('logout')); lo.type = 'button'; lo.style.marginTop = '18px'; lo.addEventListener('click', logout); box.appendChild(lo);
+    pv.appendChild(box); pageBottom();
   }
 
   function openNotice(noPush) {
@@ -1266,9 +1394,14 @@
       { id: 'T11', closed: true, nick: 'Baguette', manner: 38, type: 'traveler', posted: d(-9), country: 'France', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(2), leave: d(4), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Seomyeon / Jeonpo', activities: 'Culture & art, Food & markets', languages: 'English', korean_level: 'A little', note: X('전포 카페거리랑 작은 전시 같이 보러 가요', 'Jeonpo café street and a small gallery?'), note_src: '' },
       { id: 'T12', nick: 'Durian3', manner: 50, type: 'traveler', posted: d(-10), country: 'Malaysia', age_range: '25-34', travelling_with: 'Friends', group_size: '3', arrive: d(6), leave: d(10), preferred_date: d(7), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'By the sea, Food & markets', languages: 'English, Chinese', korean_level: 'None', note: X('광안대교 야경 보면서 저녁 먹어요', 'Dinner with the Gwangan Bridge view'), note_src: '' }
     ];
+    // 예시 프로필 사진 (활동·풍경 느낌 아이콘)
+    var AV = function (bg, emo) { return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="' + bg + '"/><text x="20" y="27" font-size="20" text-anchor="middle">' + emo + '</text></svg>'); };
+    var AVS = { T1: AV('#FFE8CC', '🍜'), L1: AV('#D0EBFF', '🐟'), T4: AV('#E6FCF5', '⚾'), T6: AV('#FFF3BF', '☕'), L2: AV('#FFE3E3', '🏟️'), L4: AV('#E7F5FF', '🌊'), L5: AV('#EBFBEE', '🏖️') };
+    posts.forEach(function (q) { if (AVS[q.id]) q.avatar = AVS[q.id]; });
     var me = as === 'none' ? null : as === 'traveler'
       ? { id: 'T1', type: 'traveler', name: 'Mei', nick: 'MeiInBusan', manner: 58, public: true, verified: true, status: { L1: '참여', L4: '신청' }, fit: { L1: 88, L4: 64, L2: 41, L5: 'fit', L6: 72 } }
       : { id: 'L1', type: 'local', name: '지은', nick: '남포토박이', manner: 72, public: true, verified: true, status: { T3: '참여', T6: '신청' }, fit: { T1: 86, T4: 74, T2: 71, T3: 52, T5: 47, T6: 69, T7: 'fit', T8: 38, T9: 63, T10: 44, T11: 58, T12: 'fit' } };
+    if (me) me.avatar = AVS[me.id] || '';
     if (me) posts.forEach(function (p) { if (p.type === me.type && p.id !== me.id) me.fit[p.id] = 'same'; });
     // 예시 댓글 (from = 쓴 사람 글 id)
     var KR = { type: 'local', resident_type: 'Korean' };
@@ -1286,12 +1419,12 @@
     };
     posts.forEach(function (p) {
       var byPid = {}; posts.forEach(function (q) { byPid[q.id] = q; });
-      p.comments = (C[p.id] || []).map(function (c, i) { var src = byPid[c.from] || {}; c.who.nick = src.nick || 'Pebble 31'; c.who.manner = src.manner || 50; return { id: p.id + 'c' + i, at: c.at, who: c.who, text: c.text, src: c.src, author: c.from === p.id, mine: !!(me && c.from === me.id) }; });
+      p.comments = (C[p.id] || []).map(function (c, i) { var src = byPid[c.from] || {}; c.who.nick = src.nick || 'Pebble 31'; c.who.manner = src.manner || 50; if (src.avatar) c.who.avatar = src.avatar; return { id: p.id + 'c' + i, at: c.at, who: c.who, text: c.text, src: c.src, author: c.from === p.id, mine: !!(me && c.from === me.id) }; });
     });
     // 방 인원 (서버와 같은 기본값) + 예시 참여자
     var byP = {}; posts.forEach(function (q) { byP[q.id] = q; });
     var party = function (q) { return q.type === 'traveler' ? Math.max(1, parseInt(q.group_size, 10) || 1) : 1; };
-    var whoOf = function (q) { return { type: q.type, nick: q.nick, manner: q.manner, country: q.country, resident_type: q.resident_type, nationality: q.nationality, age_range: q.age_range }; };
+    var whoOf = function (q) { return { type: q.type, nick: q.nick, manner: q.manner, avatar: q.avatar, country: q.country, resident_type: q.resident_type, nationality: q.nationality, age_range: q.age_range }; };
     var JOIN = { L1: ['T6'], T5: ['L6'], T7: ['L4'], L2: ['T4'], T9: ['L1'], T12: ['L4'], T3: ['L1'] }, ROOM = { T5: 5, L2: 2, T9: 4, T3: 6 };
     if (me && me.type === 'traveler') JOIN.L1 = ['T6', 'T1'];
     posts.forEach(function (q) {

@@ -10,6 +10,9 @@ let uuid = 0;
 ctx.Utilities = { formatDate: () => '2026-12-01', getUuid: () => 'uuid-' + String(++uuid).padStart(28, '0') };
 ctx.LanguageApp = { translate: (text, from, to) => '[' + to + '] ' + text };
 ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: () => 'ADMIN' }) };
+let mails = [], cacheStore = {};
+ctx.MailApp = { sendEmail: m => mails.push(m) };
+ctx.CacheService = { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; } }) };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'apps-script/Lib.gs'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'apps-script/Code.gs'), 'utf8'), ctx);
@@ -258,11 +261,11 @@ t('신청서로 매너 점수를 올릴 수 없음 (manner_adj 무시), 닉네�
   const realGet = ctx.getSheet_; let head = ['submitted_at', 'status', 'name'];
   ctx.getSheet_ = type => ({ getLastColumn: () => head.length, getLastRow: () => 1,
     getRange: (r, c) => ({ getValues: () => [head], setValue(v) { return this; }, setFontWeight() { return this; }, setNumberFormat() { return this; }, setValues: v => saved.push(v[0]) }) });
-  ctx.doPost({ postData: { contents: JSON.stringify({ form_type: 'local', name: 'A', manner_adj: '99', nickname: 'Jay @jay.busan' }) } });
+  ctx.doPost({ postData: { contents: JSON.stringify({ form_type: 'local', name: 'A', manner_adj: '99', avatar: 'data:image/jpeg;base64,AAAA', nickname: 'Jay @jay.busan' }) } });
   ctx.getSheet_ = realGet;
   const row = saved[0], j = JSON.stringify(saved);
   assert(!j.includes('99') || !head.includes('manner_adj'), j);
-  assert(!head.includes('manner_adj'), head.join());
+  assert(!head.includes('manner_adj') && !head.includes('avatar'), head.join());
   assert(row.includes('Jay') && !j.includes('jay.busan'), j);
 });
 
@@ -366,6 +369,44 @@ t('매너 하트: 참여가 확정되고 모임 날짜가 지나면 양쪽 +3', 
   const after = ctx.boardPosts_(sheet.traveler, sheet.local, '2026-12-06', { apply: sheet.apply, byId, today: '2026-12-06' });
   assert.strictEqual(after.find(p => p.id === 'L1').manner, 53);
   assert.strictEqual(after.find(p => p.id === 'T1').manner, 53);
+});
+
+t('로그인: 이메일 링크(대소문자 무시), 모르는 이메일도 같은 답, 1시간 3번 제한', () => {
+  reset(); mails = []; cacheStore = {};
+  const em = sheet.traveler.find(r => r.id === 'T1').email;
+  assert.strictEqual(ctx.boardLogin_({ email: 'not-an-email' }).error, 'bad_email');
+  const r0 = ctx.boardLogin_({ email: 'nobody@example.com' });
+  assert(r0.ok && r0.sent && mails.length === 0, '등록 안 된 이메일도 같은 답, 메일은 안 감');
+  const r1 = ctx.boardLogin_({ email: '  ' + em.toUpperCase() + ' ', lang: 'ko' });
+  assert(r1.ok && mails.length === 1, JSON.stringify(r1));
+  assert(mails[0].to === em.toLowerCase() && mails[0].htmlBody.includes('board.html?t=' + TOK.T1), mails[0].htmlBody);
+  assert(/로그인/.test(mails[0].subject));
+  ctx.boardLogin_({ email: em }); ctx.boardLogin_({ email: em });
+  assert.strictEqual(ctx.boardLogin_({ email: em }).error, 'too_many');
+  // 토큰이 없던 사람은 새로 만듦
+  cacheStore = {}; mails = [];
+  const t2 = sheet.traveler.find(r => r.id === 'T3'); delete t2.board_token;
+  ctx.boardLogin_({ email: t2.email });
+  assert(t2.board_token && mails[0].htmlBody.includes(t2.board_token));
+});
+
+t('프로필: 닉네임 바꾸기·사진(공개 게시판·댓글에 보임)·지우기, 잘못된 값 막기', () => {
+  reset();
+  const pic = 'data:image/jpeg;base64,' + 'A'.repeat(4000);
+  assert.strictEqual(ctx.boardProfile_({ token: 'nope_nope_nope_nope_nope', nickname: 'x' }).error, 'invalid');
+  assert.strictEqual(ctx.boardProfile_({ token: TOK.L1, nickname: 'kakao: jieun99' }).error, 'bad_nick');
+  assert(ctx.boardProfile_({ token: TOK.L1, nickname: '남포토박이', avatar: pic }).ok);
+  assert.strictEqual(sheet.local.find(r => r.id === 'L1').avatar.length, pic.length, '2000자 넘어도 잘리지 않음');
+  const p1 = posts().find(p => p.id === 'L1'); assert.strictEqual(p1.nick, '남포토박이'); assert.strictEqual(p1.avatar, pic);
+  ctx.boardComment_({ token: TOK.L1, post_id: 'T1', text: '안녕하세요' });
+  assert.strictEqual(board({ board: '1' }).posts.find(p => p.id === 'T1').comments[0].who.avatar, pic);
+  assert.strictEqual(board({ board: '1', t: TOK.L1 }).me.avatar, pic);
+  assert.strictEqual(ctx.boardProfile_({ token: TOK.L1, avatar: 'javascript:alert(1)' }).error, 'bad_photo');
+  assert.strictEqual(ctx.boardProfile_({ token: TOK.L1, avatar: 'data:image/jpeg;base64,' + 'A'.repeat(40000) }).error, 'bad_photo');
+  assert(ctx.boardProfile_({ token: TOK.L1, remove_avatar: true }).ok);
+  assert(!posts().find(p => p.id === 'L1').avatar);
+  assert(ctx.boardProfile_({ token: TOK.L1, nickname: '' }).ok, '비우면 자동 닉네임');
+  assert(/^[A-Za-z]+ \d{2}$/.test(posts().find(p => p.id === 'L1').nick));
 });
 
 console.log(n + ' tests passed');

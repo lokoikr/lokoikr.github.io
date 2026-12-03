@@ -52,6 +52,8 @@ function doPost(e) {
     if (data.action === 'board_leave') return json_(boardLeave_(data));
     if (data.action === 'board_room') return json_(boardRoom_(data));
     if (data.action === 'board_plan') return json_(boardPlan_(data));
+    if (data.action === 'board_login') return json_(boardLogin_(data));
+    if (data.action === 'board_profile') return json_(boardProfile_(data));
     if (data.action) return json_({ ok: false, error: 'unknown action' }); // 모르는 요청이 신청서로 저장되지 않게
     if (data.form_type !== 'traveler' && data.form_type !== 'local') return json_({ ok: false, error: 'form_type' });
     var type = data.form_type === 'local' ? 'local' : 'traveler';
@@ -59,7 +61,7 @@ function doPost(e) {
 
     data.status = '신규';
     // 서버가 정하는 칸은 보낸 값을 버림 (번역 캐시·개인 링크 조작 방지)
-    Object.keys(data).forEach(function (k) { if (/^(board_token|board_closed|manner_adj|room_size|plan_\w+|note_(ko|en|zh)|details_(ko|en))$/.test(k)) delete data[k]; });
+    Object.keys(data).forEach(function (k) { if (/^(board_token|board_closed|manner_adj|room_size|avatar|plan_\w+|note_(ko|en|zh)|details_(ko|en))$/.test(k)) delete data[k]; });
     data.board_token = newToken_();
     data.nickname = cleanNick_(data.nickname);
 
@@ -237,6 +239,7 @@ function boardPosts_(travelers, locals, today, extra) {
   })).keep;
   function post(row, type) {
     var p = { id: row.id, type: type, posted: String(row.submitted_at || '').slice(0, 10), nick: nick_(row), manner: manner_(row, mx) };
+    if (avatarOf_(row)) p.avatar = avatarOf_(row);
     p.seats = seatsOf_(row, type, applies, byId);
     if (isClosed_(row) || p.seats.filled >= p.seats.cap) p.closed = true;
     if (p.seats.filled >= p.seats.cap) p.full = true;
@@ -304,7 +307,7 @@ function board_(params) {
       var fit = {};
       posts.forEach(function (p) { var c = canJoin_(me, p, travelers, locals, today); fit[p.id] = c.ok ? c.score : c.why; });
       var st = {}; applies.forEach(function (a) { if (a.from_id === me.row.id) st[a.to_id] = joinStatus_(a); });
-      out.me = { id: me.row.id, type: me.type, name: firstName_(me.row.name), nick: nick_(me.row), manner: manner_(me.row, mannerCtx_(mx)), public: isPublic_(me.row), verified: me.type === 'traveler' || isVerified_(me.row), fit: fit,
+      out.me = { id: me.row.id, type: me.type, name: firstName_(me.row.name), nick: nick_(me.row), nickname: cleanNick_(me.row.nickname), avatar: avatarOf_(me.row), country: me.row.country || '', resident_type: me.row.resident_type || '', nationality: me.row.nationality || '', manner: manner_(me.row, mannerCtx_(mx)), public: isPublic_(me.row), verified: me.type === 'traveler' || isVerified_(me.row), fit: fit,
         status: st, applied: Object.keys(st) };
       attachRoom_(posts, me, applies, byId, mannerCtx_(mx));
       var cc = {}; posts.forEach(function (p) { cc[p.id] = canComment_(me, p, travelers, today, applies) || 'ok'; });
@@ -548,6 +551,61 @@ function boardPlan_(data) {
   return { ok: true };
 }
 
+/* ───────── 로그인·프로필 ─────────
+ * - 로그인은 비밀번호 없이 '이메일 로그인 링크': 신청서에 쓴 이메일을 넣으면 개인 링크(board.html?t=토큰)를 메일로 보냄.
+ *   등록 여부는 알려 주지 않음(항상 같은 답). 같은 이메일은 1시간에 3번, 전체는 1시간에 60번까지.
+ * - 프로필: 닉네임 바꾸기, 프로필 사진(선택, 게시판에 공개). 사진은 브라우저에서 160px JPEG로 줄여 시트 'avatar' 칸에 저장.
+ */
+var AVATAR_MAX = 30000;
+var LOGIN_TEXT = {
+  ko: { subject: 'LoKo.i 게시판 로그인 링크', hi: '안녕하세요! 아래 링크를 누르면 이 기기에서 LoKo.i 게시판에 로그인돼요.', note: '이 링크는 비밀번호와 같아요. 다른 사람에게 보내지 마세요. 요청하지 않았다면 이 메일은 무시해 주세요.', t: '여행인', l: '현지인' },
+  en: { subject: 'Your LoKo.i board login link', hi: 'Hi! Tap the link below to log in to the LoKo.i board on this device.', note: 'This link works like a password, so please don’t share it. If you didn’t ask for it, just ignore this email.', t: 'Traveler', l: 'Local' },
+  zh: { subject: 'LoKo.i 留言板登入連結', hi: '你好！點下面的連結就能在這台裝置登入 LoKo.i 留言板。', note: '這個連結就像密碼，請不要分享給別人。如果不是你要求的，請忽略這封信。', t: '旅人', l: '在地人' }
+};
+function avatarOf_(row) {
+  var a = String(row.avatar || '');
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a) && a.length <= AVATAR_MAX ? a : '';
+}
+function boardLogin_(data) {
+  var email = String(data.email || '').trim().toLowerCase();
+  var done = { ok: true, sent: true };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return { ok: false, error: 'bad_email' };
+  var cache = CacheService.getScriptCache(), k = 'login:' + email, n = parseInt(cache.get(k), 10) || 0, all = parseInt(cache.get('login:all'), 10) || 0;
+  if (n >= 3 || all >= 60) return { ok: false, error: 'too_many' };
+  cache.put(k, String(n + 1), 3600); cache.put('login:all', String(all + 1), 3600);
+  var found = [];
+  ['traveler', 'local'].forEach(function (type) {
+    var rows = rows_(type).filter(function (r) { return String(r.email || '').trim().toLowerCase() === email && !/취소|삭제/.test(r.status || ''); });
+    var r = rows[rows.length - 1];   // 같은 이메일로 여러 번 냈으면 가장 최근 신청
+    if (!r) return;
+    var tok = r.board_token;
+    if (!tok) { tok = newToken_(); setCell_(type, r.id, 'board_token', tok); }
+    found.push({ type: type, token: tok, lang: langOf_(r) });
+  });
+  if (!found.length) return done;   // 등록 여부는 알려 주지 않음
+  var L = LOGIN_TEXT[BOARD_LANGS[data.lang] ? data.lang : found[0].lang] || LOGIN_TEXT.en;
+  var links = found.map(function (f) { var u = BOARD_URL + '?t=' + f.token; return (found.length > 1 ? (f.type === 'traveler' ? L.t : L.l) + ': ' : '') + '<a href="' + u + '">' + u + '</a>'; });
+  MailApp.sendEmail({ to: email, name: 'LoKo.i', subject: L.subject,
+    htmlBody: '<p>' + L.hi + '</p><p>' + links.join('<br>') + '</p><p style="color:#666;font-size:13px">' + L.note + '</p><p>LoKo.i · @lokoi.kr</p>' });
+  return done;
+}
+// 내 프로필: 닉네임·사진
+function boardProfile_(data) {
+  var me = me_(data.token, rows_('traveler'), rows_('local'));
+  if (!me) return { ok: false, error: 'invalid' };
+  if (data.nickname != null) {
+    var raw = String(data.nickname).trim(), n = cleanNick_(raw);
+    if (raw && !n) return { ok: false, error: 'bad_nick' };
+    setCell_(me.type, me.row.id, 'nickname', n);
+  }
+  if (data.remove_avatar) setCell_(me.type, me.row.id, 'avatar', '');
+  else if (data.avatar) {
+    if (!avatarOf_({ avatar: data.avatar })) return { ok: false, error: 'bad_photo' };
+    setCell_(me.type, me.row.id, 'avatar', data.avatar, AVATAR_MAX);
+  }
+  return { ok: true };
+}
+
 // 시트 맨 아래에 한 줄 추가 (일반 텍스트, 수식 주입 방지)
 function appendRow_(type, row) {
   var sheet = getSheet_(type);
@@ -575,6 +633,7 @@ function nowKst_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy
 // 댓글 쓴 사람: 이름 없이 국가·나이대만
 function commentWho_(row, type, mx) {
   var w = { type: type, age_range: row.age_range || '', nick: nick_(row), manner: manner_(row, mx || mannerCtx_()) };
+  if (avatarOf_(row)) w.avatar = avatarOf_(row);
   if (type === 'traveler') w.country = row.country || '';
   else { w.resident_type = row.resident_type || ''; if (row.nationality) w.nationality = row.nationality; }
   return w;
@@ -671,7 +730,7 @@ function boardCommentAdmin_(data) {
 }
 
 // id(T5 = 5번째 줄)의 칸 하나를 씀. 열이 없으면 맨 뒤에 추가
-function setCell_(type, id, header, value) {
+function setCell_(type, id, header, value, maxLen) {
   var sheet = getSheet_(type);
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   var c = headers.indexOf(header) + 1;
@@ -679,5 +738,5 @@ function setCell_(type, id, header, value) {
   var r = parseInt(String(id).slice(1), 10);
   var v = String(value == null ? '' : value);
   if (/^[=+\-@]/.test(v)) v = "'" + v;
-  sheet.getRange(r, c).setNumberFormat('@').setValue(v.slice(0, 2000));
+  sheet.getRange(r, c).setNumberFormat('@').setValue(v.slice(0, maxLen || 2000));
 }

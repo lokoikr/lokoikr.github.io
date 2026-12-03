@@ -15,27 +15,26 @@
 ## 구조
 | 경로 | 내용 |
 |---|---|
-| `index.html` `apply.html` `local.html` `activities.html` `privacy.html` | 정적 페이지. 영어는 HTML 안, 번체(zh)·한국어(ko)는 `assets/i18n.js` 사전 |
-| `assets/form.js` | 휴대폰 4단계 신청서: 단계별 검사, 임시 저장(localStorage), 조건부 칸(`data-show-when`), 사진 1024px JPEG로 줄여 업로드, `fill_seconds`, LokoTrack 이벤트 |
-| `assets/match.js` | 매칭 엔진 v0.2. 필수: 언어(한국어는 한국인/한국어 가능 현지인), 같은 성별 선호(양쪽), 여행 기간 안 날짜, 일행 ≤ max_group('5+'=99), 신원 확인. 점수 W = 활동40·지역20·시간20·언어수준10·한국인현지인5·배분5. 다른 날짜 제안 −10, 현지인당 최대 2건 |
-| `assets/trust.js` | 신청자 점검 ok/check/risk: 일회용 메일, 20초 미만 작성, 중복, 데이트·돈·밤·연락처 표현, 사진 없음, 짧은 소개, 60일 넘는 체류 |
-| `assets/card.js` | 매칭 때 상대에게 보낼 소개 카드·DM 문구. 이름(성 제외)·사진·나이대·소개·활동만. 연락처·숙소·풀네임 절대 미포함 |
+| `index.html` `activities.html` `privacy.html` | 정적 페이지. 영어는 HTML 안, 번체(zh)·한국어(ko)는 `assets/i18n.js` 사전. 가입 버튼은 모두 `board.html?post=join` |
+| `apply.html` `local.html` | **긴 신청서 없앰(2026-12-03)**. 예전 주소(인스타 프로필 링크)는 `board.html?post=join`으로 이동(lang·utm 유지, local은 lang=ko). `assets/form.js`·i18n의 `ap_*`/`lc_*` 키는 안 씀(남겨 둠) |
+| `assets/match.js` `assets/trust.js` `assets/card.js` | 예전 신청서용 매칭 엔진·신청자 점검·소개 카드. **지금 게시판에선 안 씀**(테스트만 유지) |
 | `assets/analytics.js` | Umami(쿠키 없음). `config.js`의 `UMAMI_WEBSITE_ID`가 비면 꺼짐(민우 가입 대기) |
-| `assets/config.js` | ENDPOINT(Apps Script 웹 앱 URL), `PHOTO_UPLOAD: true` |
-| `admin/` | 매칭 관리 화면. 관리자 키로 시트 불러오기 / CSV. 신청자 점검 탭, 소개 카드 만들기(html2canvas) |
-| `apps-script/Code.gs` | 구글 시트 'LoKo.i 웹 신청'에 저장. doPost(모든 칸 일반 텍스트, 사진은 드라이브 'LoKo.i 신청 사진'), doGet(`?key=` 관리자용 목록, `&photo=ID`). 시트 탭: 여행자 신청 / 현지인 등록. 새 항목은 열 자동 추가 → 열만 늘면 재배포 불필요 |
-| `board.html` | **공개 게시판(양방향)**: 여행인(국가)·현지인(부산) 글. `board_public = Yes`인 글만, 현지인은 확인 완료 후. 이름·사진·연락처·자기소개·직업·사는 구 없음. 한마디(여행인 `details`, 현지인 `board_note`)는 연락처 지우고 보는 사람 언어(ko/en/zh-TW)로 구글 번역해 `note_*` 칸에 저장. 신청서 제출 응답의 토큰 = 개인 링크(`?t=`, localStorage `lokoi_board_t`). **방(인원) 방식, LoKo.i는 개입 안 함(2026-12-03)**: 글 = 방, 목록에 👥 2/4(채운 수 = 글쓴이 일행 + 참여자, 여행인은 일행 수·현지인 1명). 방 크기 `room_size`(2~12, 기본 여행인 일행+1 / 현지인 1+최대 인원). 반대편 사람이 '참여 신청'(매칭 필수 조건·자리 확인) → 글쓴이가 수락/거절/내보내기 → 같은 방끼리만 서로 연락처(여행인 contact_method+contact_id, 현지인 contact_id+instagram)와 '모임 약속'(`plan_*`, 글쓴이가 정함, 07~21시 시작, 숙소·집·술집 금지)을 봄 → 약속은 자기들끼리. 다 차면 자동 마감, 나가면 다시 모집, 글쓴이 직접 마감(`board_closed`). 시트 '게시판 지원' status: 신청/참여/거절/나감/내보냄. 마감 글은 제목·'마감'만 회색. 내 글 내리기/올리기. 화면은 네이버 카페식 3단(2026-12-03): 왼쪽(스크롤 따라옴) 내 정보 카드(닉네임·하트·글쓰기, 바로가기: 내 글·참여 신청·내가 쓴 댓글(댓글 위치로 이동)·참여 중인 방·신청한 글) + 네비게이션 트리(전체글→여행인/현지인, 말머리, 내 활동) / 가운데 펨코·MLBPark식 표(번호·말머리·제목·글쓴이 국기·언제·등록·상태, 공지 고정, 15개씩 페이지, '모집중만' 필터) / 오른쪽(스크롤 따라옴) 작은 달력(숫자 = 그날 부산에 있는 여행인 글, 누르면 그날 여행인 + 그 요일 시간 되는 현지인 글만). 글은 팝업이 아니라 페이지(`?post=ID`, 뒤로 가기·링크 공유 가능). 중간 폭은 달력이 왼쪽 아래로, 휴대폰은 한 줄 + 접기(내 정보·메뉴 트리·달력·검색/정렬·글의 상세 정보를 ▼로 펼침, 글을 읽을 땐 사이드 카드 숨김). 말머리는 활동에서 자동(식사·동행·운동·직관·문화·체험·가족), 국기는 flag-icons CDN. 홈 메뉴·푸터에 링크. **댓글**: 개인 링크 있는 사람만(반대편 + 글쓴이 답글, 마감 방은 참여자만), 연락처 지움·데이트 표현 막음·하루 20개, 보는 사람 언어로 번역(text_ko/en/zh 캐시), 본인 삭제·글쓴이 숨기기·신고 2번 자동 숨김·admin '게시판 댓글'에서 숨기기/살리기 → 시트 '게시판 댓글' 탭. **닉네임·매너 하트**: 실명 대신 닉네임(신청서 `nickname` 선택, 없으면 'Seagull 27'식 자동) + 하트(50 시작, 참여 확정 후 모임 날짜 지나면 양쪽 +3, 받은 신고 −1, 신고 숨김 −2, `manner_adj` 관리자 조정 · 낮을수록 파랑, 높을수록 빨강). '잘 맞음' 점수는 '추천순' 정렬에만. admin 사람 카드에 매너 버튼(노쇼 −10 등). **로그인·프로필(2026-12-03)**: 비밀번호 없는 이메일 로그인 링크(`board_login`: 신청서 이메일 → MailApp으로 `?t=토큰` 링크, 등록 여부 안 알려 줌, 같은 이메일 1시간 3번·전체 60번), 헤더에 로그인/내 닉네임, 로그아웃(이 기기 토큰 삭제). 프로필 수정(`board_profile`): 닉네임, 프로필 사진(선택·공개, 브라우저에서 160px JPEG ≤30KB → 시트 `avatar` 칸, 신청서로는 못 넣음). 사진은 얼굴 대신 활동·풍경 권장. 부적절한 사진은 시트 `avatar` 칸을 비우면 지워짐. 예시(데모) 모드 없음(2026-12-03 정식 서비스 전환 때 삭제) |
-| `apps-script/Lib.gs` | match.js+trust.js 묶음(자동 생성: `node tools/build-gs.js`). 게시판 필터·점수에 씀. **직접 고치지 않기** |
+| `assets/config.js` | ENDPOINT(Apps Script 웹 앱 URL), `GOOGLE_MAPS_KEY`(비면 OpenStreetMap 지도), `UMAMI_WEBSITE_ID` |
+| `assets/areamap.js` | 지도: 글쓰기 때 지역을 원(중심+반경)으로 고르고 글 보기에서 보여 줌. 구글 키 있으면 Google Maps JS, 없으면 Leaflet 1.9.4(cdnjs)+OSM 타일. 빨리 고르기 동네 11곳, 부산 16개 구·군 이름(ko/en/zh, 서버 `DISTRICTS`와 같은 키) |
+| `admin/` | 게시판 관리: 관리자 키로 회원·글·참여 신청·댓글 보기. 글 숨기기/살리기, 회원 정지/해제·사진 지우기·매너 조정(노쇼 −10 등), 댓글 숨기기 |
+| `apps-script/Code.gs` | 게시판 서버(2026-12-03 개편). 시트 탭 **회원 / 게시글 / 참여 신청 / 댓글**(id = 탭 첫 글자+줄 번호: M5·P5·A5·C5, 예전 탭 여행자 신청·현지인 등록·게시판 지원·게시판 댓글은 안 씀). doGet `?board=1&lang&t` 공개 목록, `?key=` 관리용(토큰 빼고). doPost `action`만 받음(모르는 건 거절). 가입=`board_signup`(이메일 → MailApp `?t=토큰` 링크, 처음이면 회원 `대기`, 등록 여부 안 알려 줌, 같은 이메일 1시간 3번·전체 60번) → `board_profile`(사진 필수 + 동의 3개 → `정상`). 글=`board_post`(kind traveler/local·cat·title≤60·body≤2000 자유·date_from~date_to(오늘 이후, 최대 60일)·lat/lng(부산 범위)·radius·room_size 2~12, 연락처 지움·데이트 표현 막음, 하루 5개·모집 중 5개, 수정 시 번역 캐시 지움), `board_post_status`(close/reopen/hide/show/delete). 끝난 지 30일 지난 글은 목록에서 빠짐 |
+| `board.html` | **게시판 = 가입·글쓰기·연결 전부**. 화면: 네이버 카페식 3단(왼쪽 내 정보+메뉴 트리, 가운데 펨코식 표, 오른쪽 달력 — 숫자 = 그날 날짜 범위에 걸친 모집 중 글), 휴대폰은 접기 + 오른쪽 아래 ✎ 글쓰기 버튼. 보기(`?post=`): `join`(이메일 시작=가입/로그인), `setup`(가입 마무리: 사진 필수·닉네임·연락 방법·국가 선택, 필수 동의 3개 빨간 *·모두 동의·안 하면 그 항목 빨간 테두리로 돌아감), `profile`, `write`/`edit-P5`(여행인/현지인·말머리·제목·자유 내용·날짜·지도·모집 인원), `notice`, 글 ID. 링크(`?t=`)는 localStorage `lokoi_board_t`에 저장. **방**: 글 = 방, 👥 채운 수(글쓴이 1 + 참여자)/모집 인원. 가입을 마친 누구나 참여 신청 → 글쓴이 수락/거절/내보내기 → 같은 방끼리만 연락 방법(프로필 `contact`)·모임 약속(`plan_*`, 07~21시, 숙소·집·술집 금지). 다 차면/날짜 지나면 자동 마감, 글쓴이 마감·내리기·삭제. 마감 글은 제목·마감만 회색. **댓글**: 가입 마친 사람(마감 글은 같은 방만), 연락처 지움·데이트 막음·하루 20개, 보는 사람 언어로 번역, 본인 삭제·글쓴이 숨기기·신고 2번 숨김. **매너 하트**: 회원 기준 50 시작, 같이 만난 방(약속 날짜 또는 끝 날짜 지남) 양쪽 +3, 받은 신고 −1, 신고 숨김 −2, `manner_adj`. 제목·내용은 보는 사람 언어(ko/en/zh-TW)로 번역해 `title_*`/`body_*`에 저장. 이메일은 어디에도 안 보임 |
+| `apps-script/Lib.gs` | 예전 match.js+trust.js 묶음. 지금 Code.gs는 안 씀(Apps Script 프로젝트에 남아 있어도 무해) |
 | `dm-agent/` | 인스타 DM·댓글 다국어 응대 서버(Node). **현재 보류**(배포 안 함) |
-| `tests/` | `node tests/match.test.js`(18) · `node tests/trust.test.js`(7) · `node dm-agent/test.js`(13) · `node tests/board.test.js`(25) |
+| `tests/` | `node tests/match.test.js`(18) · `node tests/trust.test.js`(7) · `node dm-agent/test.js`(13) · `node tests/board.test.js`(15, 가짜 시트로 Code.gs 전체 흐름) |
 
 ## 배포
 - `main`에 push하면 1~2분 뒤 GitHub Pages에 반영. 빌드 없음(순수 HTML/JS).
-- 바꾸기 전후로 위 테스트 4개 실행. match.js·trust.js를 바꿨으면 `node tools/build-gs.js`로 Lib.gs도 갱신. i18n 키 누락도 확인(HTML의 `data-i18n` 키가 zh·ko 사전에 모두 있어야 함).
-- Apps Script 코드를 바꿨다면 시트의 Apps Script 편집기에 `Code.gs`와 `Lib.gs`(파일 이름 Lib)를 붙여 넣고 **배포 관리 › 새 버전**으로 갱신(URL 그대로).
+- 바꾸기 전후로 위 테스트 4개 실행. i18n 키 누락도 확인(HTML의 `data-i18n` 키가 zh·ko 사전에 모두 있어야 함). board.html 문구는 파일 안 T 사전(ko/en/zh).
+- Apps Script 코드를 바꿨다면 시트의 Apps Script 편집기(프로젝트 1hDA6SO9…)에 `Code.gs`를 붙여 넣고 저장 → **배포 관리 › 수정 › 새 버전**(URL 그대로). 지금 v12(2026-12-03).
 
 ## 운영 흐름
-시트에 `신규` → 현지인 영상통화·신원 확인 후 `확인 완료` → 신청서 제출 때 개인 링크 자동 발급(잃어버리면 admin '게시판 링크 복사') → **게시판: 참여 신청 → 글쓴이 수락 → 같은 방끼리 연락처로 직접 약속(운영자는 신고·매너 하트만 관리)**. 사이트 문구(이용 방법·FAQ·신청서 안내·완료 화면·제3자 제공 동의·개인정보처리방침)는 2026-12-03부터 게시판 방식 기준("1~2일 안에 소개" 같은 운영자 매칭 약속 없음). admin 매칭 추천·소개 카드는 필요할 때만 쓰는 운영 도구.
+방문자가 게시판에서 이메일 인증 → 사진·동의로 가입 → 자유롭게 글 → 참여 신청 → 글쓴이 수락 → 같은 방끼리 연락 방법으로 직접 약속. **운영자는 신고·매너 하트·숨기기/정지만 관리**(admin). 현지인 신원 확인(영상통화)은 2026-12-03부터 없음 — 사이트에서 '신원 확인된 현지인' 문구도 뺌(이메일 인증 회원·매너 하트로 바꿈).
 
 ## 확정된 결정 (요약)
 - 최우선 목표: 4~6주 안에 실제 연결 5건.
@@ -46,13 +45,17 @@
 - 오픈소스는 쓸 때만: 지금은 Umami만.
 - 로그인(2026-12-03, 민우 결정으로 앞당김): 펨코처럼 로그인 필요 → 비밀번호 없는 이메일 로그인 링크(시트에 비밀번호를 저장하지 않으려고). 구글 로그인 등은 앱 전환 때.
 - 매너 하트(2026-12-03, 민우 결정): 당근 매너온도처럼 닉네임 옆에 표시. 기존 '신뢰 온도는 앱 전환 때' 결정을 앞당김. 후기 입력 기능 전까지는 관리자가 노쇼·후기를 반영.
+- 가입 간소화(2026-12-03, 민우 결정): 긴 신청서(설문) 없앰. 가입 = 이메일 본인 인증 + 프로필 사진(얼굴 아니어도 됨) + 필수 동의. 글은 자유 형식 + 날짜 + 여행인/현지인 + 지도에서 지역(원). 여행인/현지인은 글마다 고름, 누구나 아무 글에 참여 신청 가능. 지도는 구글 지도 희망 → 키 받기 전까지 OpenStreetMap.
 - 더 자세한 결정은 claude.ai 프로젝트 문서 `LoKo.i-결정-기록.md` 참고.
 
 ## 프로필 링크
-- 여행자: `https://lokoikr.github.io/apply.html?utm_source=instagram&utm_medium=bio`
-- 현지인: `https://lokoikr.github.io/local.html?lang=ko&utm_source=instagram&utm_medium=bio`
+- 여행자: `https://lokoikr.github.io/apply.html?utm_source=instagram&utm_medium=bio` (→ 게시판 가입 화면으로 이동)
+- 현지인: `https://lokoikr.github.io/local.html?lang=ko&utm_source=instagram&utm_medium=bio` (→ 같음, 한국어)
+- 바꿀 수 있으면 둘 다 `https://lokoikr.github.io/board.html?utm_source=instagram&utm_medium=bio` 하나로 충분.
 
 ## 남은 일
 - Umami 가입 후 Website ID → `assets/config.js`에 넣기.
-- 길거리 인터뷰(영어·일본어 질문지) 결과를 신청서 문항·활동 목록에 반영.
-- 첫 신청이 들어오면 admin 매칭 → 소개 카드 → 연결 흐름 실전 점검.
+- 구글 지도 API 키(민우: Google Cloud 결제 계정·Maps JavaScript API 사용 설정, 키를 lokoikr.github.io로 제한) → `assets/config.js` `GOOGLE_MAPS_KEY`.
+- 민우 이메일로 실제 가입 → 글쓰기 → 다른 이메일로 참여 신청까지 실전 점검.
+- 예전 시트 탭(여행자 신청 2줄: 11-23 '에이미', 12-03 'xxxxx' 테스트)은 새 구조로 안 옮김. 필요하면 직접 안내.
+- GitHub에 남은 `board-v2` 브랜치는 지워도 됨(Claude 쪽에서 삭제가 막힘).

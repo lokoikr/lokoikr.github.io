@@ -1,4 +1,4 @@
-// LoKo.i site settings — 여기 두 줄만 바꾸면 됩니다.
+// LoKo.i site settings
 window.LOKOI_CONFIG = {
   // 구글 Apps Script를 '웹 앱'으로 배포한 뒤 나온 URL (…/exec)을 붙여 넣으세요.
   // 비어 있으면 신청서 위에 "준비 중" 안내가 뜨고 제출이 막힙니다.
@@ -8,5 +8,7 @@ window.LOKOI_CONFIG = {
   // 사진 올리기 (Apps Script 드라이브 권한 승인 완료, 2026-11-19)
   PHOTO_UPLOAD: true,
   // 방문 분석: umami.is 에서 사이트 등록 후 받은 Website ID 를 넣으면 켜져요 (쿠키 없음)
-  UMAMI_WEBSITE_ID: ""
+  UMAMI_WEBSITE_ID: "",
+  // 구글 지도 API 키 (Maps JavaScript API). 비어 있으면 OpenStreetMap 지도를 씀 — 키는 lokoikr.github.io 에서만 쓰이게 제한해서 넣으세요
+  GOOGLE_MAPS_KEY: ""
 };

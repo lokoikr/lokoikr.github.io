@@ -31,7 +31,7 @@ var COLUMNS = {
     'areas', 'activities', 'languages', 'language_level', 'availability', 'frequency', 'buddy_pref', 'fav_spot', 'intro', 'photo_id',
     'board_public', 'board_note', 'source', 'agree_privacy', 'agree_share', 'agree_safety', 'agree_id', 'agree_adult', 'site_lang', 'fill_seconds']
 };
-COLUMNS.apply = ['applied_at', 'status', 'from_id', 'from_type', 'from_name', 'to_id', 'to_type', 'to_name', 'message', 'message_tr', 'to_lang'];
+COLUMNS.apply = ['applied_at', 'status', 'from_id', 'from_type', 'from_name', 'to_id', 'to_type', 'to_name', 'message', 'message_tr', 'to_lang', 'decided_at'];
 var SHEET_NAMES = { traveler: '여행자 신청', local: '현지인 등록', apply: '게시판 지원' };
 
 function doPost(e) {
@@ -48,8 +48,10 @@ function doPost(e) {
     if (data.action === 'board_comment_admin') return json_(boardCommentAdmin_(data));
     if (data.action === 'manner_adj') return json_(mannerAdj_(data));
     if (data.action === 'board_close') return json_(boardClose_(data));
-    if (data.action === 'board_meet') return json_(boardMeet_(data));
-    if (data.action === 'board_meet_answer') return json_(boardMeetAnswer_(data));
+    if (data.action === 'board_join_answer') return json_(boardJoinAnswer_(data));
+    if (data.action === 'board_leave') return json_(boardLeave_(data));
+    if (data.action === 'board_room') return json_(boardRoom_(data));
+    if (data.action === 'board_plan') return json_(boardPlan_(data));
     if (data.action) return json_({ ok: false, error: 'unknown action' }); // 모르는 요청이 신청서로 저장되지 않게
     if (data.form_type !== 'traveler' && data.form_type !== 'local') return json_({ ok: false, error: 'form_type' });
     var type = data.form_type === 'local' ? 'local' : 'traveler';
@@ -57,7 +59,7 @@ function doPost(e) {
 
     data.status = '신규';
     // 서버가 정하는 칸은 보낸 값을 버림 (번역 캐시·개인 링크 조작 방지)
-    Object.keys(data).forEach(function (k) { if (/^(board_token|board_closed|manner_adj|note_(ko|en|zh)|details_(ko|en))$/.test(k)) delete data[k]; });
+    Object.keys(data).forEach(function (k) { if (/^(board_token|board_closed|manner_adj|room_size|plan_\w+|note_(ko|en|zh)|details_(ko|en))$/.test(k)) delete data[k]; });
     data.board_token = newToken_();
     data.nickname = cleanNick_(data.nickname);
 
@@ -225,7 +227,8 @@ function scrubContacts_(text) {
 
 // 순수 함수: 공개 게시판 글 (테스트: tests/board.test.js)
 function boardPosts_(travelers, locals, today, extra) {
-  var M = LokoMatch, T = LokoTrust, mx = mannerCtx_(extra);
+  var M = LokoMatch, T = LokoTrust, mx = mannerCtx_(extra), applies = (extra && extra.apply) || [];
+  var byId = {}; travelers.forEach(function (r) { byId[r.id] = r; }); locals.forEach(function (r) { byId[r.id] = r; });
   var tr = T.dedupe(M.active(travelers, today, true).filter(function (t) {
     return isPublic_(t) && T.check(t, 'traveler', travelers).level !== 'risk';
   })).keep;
@@ -234,7 +237,9 @@ function boardPosts_(travelers, locals, today, extra) {
   })).keep;
   function post(row, type) {
     var p = { id: row.id, type: type, posted: String(row.submitted_at || '').slice(0, 10), nick: nick_(row), manner: manner_(row, mx) };
-    if (isClosed_(row)) p.closed = true;
+    p.seats = seatsOf_(row, type, applies, byId);
+    if (isClosed_(row) || p.seats.filled >= p.seats.cap) p.closed = true;
+    if (p.seats.filled >= p.seats.cap) p.full = true;
     POST_FIELDS[type].forEach(function (f) { if (row[f]) p[f] = row[f]; });
     p.note_src = scrubContacts_(type === 'traveler' ? row.details : row.board_note);
     return p;
@@ -286,9 +291,9 @@ function board_(params) {
   var lang = BOARD_LANGS[params.lang] ? params.lang : 'en';
   var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
   var travelers = rows_('traveler'), locals = rows_('local'), applies = rows_('apply'), comments = rows_('comment');
-  var mx = { apply: applies, comments: comments };
-  var posts = boardPosts_(travelers, locals, today, mx);
   var byId = {}; travelers.concat(locals).forEach(function (r) { byId[r.id] = r; });
+  var mx = { apply: applies, comments: comments, byId: byId, today: today };
+  var posts = boardPosts_(travelers, locals, today, mx);
   translateNotes_(posts, lang, byId);
   var out = { ok: true, lang: lang, posts: posts };
   var me = params.t ? me_(params.t, travelers, locals) : null;
@@ -298,38 +303,42 @@ function board_(params) {
     else {
       var fit = {};
       posts.forEach(function (p) { var c = canJoin_(me, p, travelers, locals, today); fit[p.id] = c.ok ? c.score : c.why; });
+      var st = {}; applies.forEach(function (a) { if (a.from_id === me.row.id) st[a.to_id] = joinStatus_(a); });
       out.me = { id: me.row.id, type: me.type, name: firstName_(me.row.name), nick: nick_(me.row), manner: manner_(me.row, mannerCtx_(mx)), public: isPublic_(me.row), verified: me.type === 'traveler' || isVerified_(me.row), fit: fit,
-        applied: applies.filter(function (a) { return a.from_id === me.row.id; }).map(function (a) { return a.to_id; }) };
-      var cc = {}; posts.forEach(function (p) { cc[p.id] = canComment_(me, p, travelers, today) || 'ok'; });
+        status: st, applied: Object.keys(st) };
+      attachRoom_(posts, me, applies, byId, mannerCtx_(mx));
+      var cc = {}; posts.forEach(function (p) { cc[p.id] = canComment_(me, p, travelers, today, applies) || 'ok'; });
       out.me.cc = cc;
       var mine = posts.filter(function (p) { return p.id === me.row.id; })[0];
       out.me.new_comments = mine ? mine.comments.filter(function (c) { return !c.author; }).length : 0;
       out.me.closed = isClosed_(me.row);
-      out.me.meets = myMeets_(me, rows_('meet'), byId, mannerCtx_(mx));
+      out.me.pending = mine && mine.requests ? mine.requests.length : 0;
     }
   }
   return out;
 }
 
+// 참여 신청 (당근 알바처럼: 신청 → 글쓴이가 수락하면 같은 방 사람끼리 연락처가 보임)
 function boardApply_(data) {
-  var travelers = rows_('traveler'), locals = rows_('local');
+  var travelers = rows_('traveler'), locals = rows_('local'), applies = rows_('apply');
   var me = me_(data.token, travelers, locals);
   if (!me) return { ok: false, error: 'invalid' };
   var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-  var post = boardPosts_(travelers, locals, today).filter(function (p) { return p.id === data.post_id; })[0];
+  var post = boardPosts_(travelers, locals, today, { apply: applies }).filter(function (p) { return p.id === data.post_id; })[0];
   if (!post) return { ok: false, error: 'closed' };
+  var last = applies.filter(function (a) { return a.from_id === me.row.id && a.to_id === post.id; }).pop();
+  var ls = last ? joinStatus_(last) : '';
+  if (ls === '신청' || ls === '참여') return { ok: true, dup: true };
+  if (ls === '거절' || ls === '내보냄') return { ok: false, error: 'declined' };
   var c = canJoin_(me, post, travelers, locals, today);
   if (!c.ok) return { ok: false, error: c.why };
-  if (rows_('apply').some(function (a) { return a.from_id === me.row.id && a.to_id === post.id; })) return { ok: true, dup: true };
+  if (party_(me.row, me.type) > post.seats.cap - post.seats.filled) return { ok: false, error: 'full' };
   var other = (post.type === 'traveler' ? travelers : locals).filter(function (r) { return r.id === post.id; })[0];
   var msg = scrubContacts_(data.message).slice(0, 500);
   var toLang = BOARD_LANGS[langOf_(other)], tr = '';
   if (msg) { try { tr = LanguageApp.translate(msg, '', toLang); } catch (err) {} }
-  var row = { applied_at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), status: '신규',
-    from_id: me.row.id, from_type: me.type, from_name: me.row.name, to_id: other.id, to_type: post.type, to_name: other.name,
-    message: msg, message_tr: tr, to_lang: toLang };
-  appendRow_('apply', row);
-  if (NOTIFY_EMAIL) MailApp.sendEmail(NOTIFY_EMAIL, '[LoKo.i] 게시판 같이 해요: ' + me.row.name + ' → ' + other.name, '관리 화면에서 소개 카드를 보내 주세요: ' + book_().getUrl());
+  appendRow_('apply', { applied_at: nowKst_(), status: '신청', from_id: me.row.id, from_type: me.type, from_name: me.row.name,
+    to_id: other.id, to_type: post.type, to_name: other.name, message: msg, message_tr: tr, to_lang: toLang });
   return { ok: true };
 }
 
@@ -355,7 +364,7 @@ function boardLink_(data) {
 
 /* ───────── 닉네임·매너 하트 ─────────
  * 닉네임: 신청서의 '게시판 닉네임'(선택). 없으면 부산 단어 + 숫자로 자동 (예: Seagull 27). 실명·연락처 대신 게시판에 보임.
- * 매너 하트: 50에서 시작. 연결 완료 +3, 받은 신고 1건 −1, 신고로 숨겨진 댓글 −2, 관리자 조정(manner_adj, 노쇼·후기 등). 0~99.
+ * 매너 하트: 50에서 시작. 같이 만난 방 1개(참여가 확정되고 모임 날짜가 지남) +3, 받은 신고 1건 −1, 신고로 숨겨진 댓글 −2, 관리자 조정(manner_adj, 노쇼·후기 등). 0~99.
  */
 var NICK_WORDS = ['Seagull', 'Camellia', 'Wave', 'Gukbap', 'Milmyeon', 'Lighthouse', 'Ferry', 'Pine', 'Anchor', 'Sunset', 'Pebble', 'Gull', 'Harbor', 'Coral', 'Tide', 'Ssiat'];
 function cleanNick_(v) {
@@ -373,7 +382,13 @@ function mannerCtx_(extra) {
   if (extra && extra._ctx) return extra;
   var c = { _ctx: true, done: {}, reports: {}, hidden: {} };
   ((extra && extra.apply) || []).forEach(function (a) {
-    if (/연결 완료/.test(a.status || '')) { c.done[a.from_id] = (c.done[a.from_id] || 0) + 1; c.done[a.to_id] = (c.done[a.to_id] || 0) + 1; }
+    var met = /연결 완료/.test(a.status || '');
+    if (!met && joinStatus_(a) === '참여' && extra.byId && extra.today) {
+      var post = extra.byId[a.to_id] || {}, from = extra.byId[a.from_id] || {};
+      var day = post.plan_date || post.preferred_date || from.preferred_date || '';
+      met = !!day && day < extra.today;
+    }
+    if (met) { c.done[a.from_id] = (c.done[a.from_id] || 0) + 1; c.done[a.to_id] = (c.done[a.to_id] || 0) + 1; }
   });
   ((extra && extra.comments) || []).forEach(function (m) {
     c.reports[m.from_id] = (c.reports[m.from_id] || 0) + (parseInt(m.reports, 10) || 0);
@@ -399,19 +414,66 @@ function mannerAdj_(data) {
   return { ok: true, manner_adj: adj, manner: manner_(row, mannerCtx_({ apply: rows_('apply'), comments: rows_('comment') })) };
 }
 
-/* ───────── 모집 마감·약속 잡기 ─────────
- * - 글쓴이가 '모집 마감'(board_closed = Yes)하면 글은 게시판에 회색으로 남고, 새 "같이 해요"·댓글·약속은 막힘(글쓴이 답글은 가능).
- * - 약속 제안: 댓글을 쓸 수 있는 반대편 사람 → 글쓴이, 또는 글쓴이 → 댓글 단 사람. 날짜·시간·장소·한마디.
- *   매칭 필수 조건(언어·성별·인원·날짜)이 맞아야 하고, 07:00~21:00 시작, 여행 기간 안, 숙소·집·술집 같은 장소는 막음.
- * - 약속은 두 사람과 관리자만 봄(공개 게시판에 시간·장소를 올리지 않음).
- * - 받은 사람이 수락하면 '확정' → '게시판 지원' 시트에 '약속 확정'으로 올라가고 글은 자동으로 모집 마감.
- *   연결은 계속 @lokoi.kr 인스타 단체 DM.
+/* ───────── 방(모집 인원)·참여·모임 약속 ─────────
+ * - 글 = 방. 인원은 '2/4'처럼 보임: 채운 수 = 글쓴이 일행 + 참여한 사람(여행인은 일행 수, 현지인은 1명).
+ *   방 크기는 글쓴이가 정함(room_size, 2~12). 기본: 여행인 글 = 일행 + 1, 현지인 글 = 1 + 최대 인원(5+는 5, 없으면 3).
+ * - 참여 신청 → 글쓴이 수락('참여') → 같은 방 사람끼리 닉네임·연락처·모임 약속이 보임. LoKo.i는 연결 과정에 끼지 않음.
+ * - 방이 다 차면 자동 마감, 누가 나가면 다시 모집. 글쓴이는 직접 마감/다시 모집(board_closed), 내보내기 가능.
+ * - 모임 약속(plan_*): 글쓴이가 날짜·시간(07~21시 시작)·장소를 정하면 참여자만 봄. 숙소·집·술집은 막음.
  */
-COLUMNS.meet = ['created_at', 'status', 'post_id', 'from_id', 'from_type', 'from_name', 'to_id', 'to_type', 'to_name', 'date', 'time', 'place', 'note', 'decided_at'];
-SHEET_NAMES.meet = '게시판 약속';
 var MEET_UNSAFE = /\b(hotel|hostel|motel|airbnb|my (place|home|house|room)|your (place|home|house|room)|bar|club|pub)\b|숙소|호텔|모텔|에어비앤비|게스트하우스|우리 ?집|너네 ?집|자택|술집|클럽|룸|酒店|旅館|民宿|我家|你家|酒吧|夜店/i;
 
 function isClosed_(row) { return /^yes$/i.test(String(row.board_closed || '').trim()); }
+// 예전 상태값 '신규'는 '신청'으로 봄
+function joinStatus_(a) { var s0 = String(a.status || '').trim(); return s0 === '신규' || s0 === '' ? '신청' : s0; }
+function party_(row, type) { return type === 'traveler' ? Math.max(1, Math.min(12, parseInt(row.group_size, 10) || 1)) : 1; }
+function capOf_(row, type) {
+  var n = parseInt(row.room_size, 10);
+  if (n >= 2 && n <= 12) return n;
+  if (type === 'traveler') return party_(row, type) + 1;
+  var m = /5\+/.test(String(row.max_group || '')) ? 5 : parseInt(row.max_group, 10);
+  return 1 + Math.max(1, Math.min(5, m || 3));
+}
+function membersOf_(postId, applies) { return applies.filter(function (a) { return a.to_id === postId && joinStatus_(a) === '참여'; }); }
+function seatsOf_(row, type, applies, byId) {
+  var filled = party_(row, type);
+  membersOf_(row.id, applies).forEach(function (a) { var r = byId[a.from_id]; filled += r ? party_(r, a.from_type) : 1; });
+  return { filled: filled, cap: Math.max(capOf_(row, type), filled) };
+}
+function contactOf_(row, type) {
+  var out = [];
+  if (type === 'traveler') { if (row.contact_id) out.push((row.contact_method ? row.contact_method + ': ' : '') + row.contact_id); }
+  else {
+    if (row.contact_id) out.push(row.contact_id);
+    if (row.instagram) out.push('Instagram @' + String(row.instagram).replace(/^@/, ''));
+  }
+  return out.join(' · ');
+}
+function planOf_(row) {
+  return row.plan_date || row.plan_place ? { date: row.plan_date || '', time: row.plan_time || '', place: row.plan_place || '', note: row.plan_note || '' } : null;
+}
+
+// 내가 글쓴이거나 참여자인 방에만: 참여자 목록(연락처 포함)·모임 약속, 글쓴이에겐 참여 신청 목록
+function attachRoom_(posts, me, applies, byId, mx) {
+  posts.forEach(function (p) {
+    var owner = byId[p.id]; if (!owner) return;
+    var mem = membersOf_(p.id, applies), isOwner = p.id === me.row.id;
+    var isMember = mem.some(function (a) { return a.from_id === me.row.id; });
+    if (isOwner) {
+      p.requests = applies.filter(function (a) { return a.to_id === p.id && joinStatus_(a) === '신청'; }).map(function (a) {
+        var r = byId[a.from_id] || {};
+        return { id: a.id, at: a.applied_at, who: commentWho_(r, a.from_type, mx), party: party_(r, a.from_type), message: a.message_tr || a.message || '' };
+      });
+    }
+    if (!isOwner && !isMember) return;
+    p.members = [{ owner: true, mine: isOwner, who: commentWho_(owner, p.type, mx), party: party_(owner, p.type), contact: contactOf_(owner, p.type) }]
+      .concat(mem.map(function (a) {
+        var r = byId[a.from_id] || {};
+        return { id: a.id, mine: a.from_id === me.row.id, who: commentWho_(r, a.from_type, mx), party: party_(r, a.from_type), contact: contactOf_(r, a.from_type) };
+      }));
+    p.plan = planOf_(owner);
+  });
+}
 
 // 내 글 모집 마감 / 다시 모집
 function boardClose_(data) {
@@ -421,81 +483,69 @@ function boardClose_(data) {
   return { ok: true, closed: !!data.close };
 }
 
-// 두 사람(여행인·현지인)이 매칭 필수 조건을 통과하는지
-function pairFits_(a, aType, b) {
-  var t = aType === 'traveler' ? a : b, l = aType === 'traveler' ? b : a;
-  return LokoMatch.scorePair(t, l, {}).eligible;
-}
-
-function boardMeet_(data) {
-  var travelers = rows_('traveler'), locals = rows_('local');
+// 글쓴이: 참여 신청 수락·거절, 참여자 내보내기
+function boardJoinAnswer_(data) {
+  var travelers = rows_('traveler'), locals = rows_('local'), applies = rows_('apply');
   var me = me_(data.token, travelers, locals);
   if (!me) return { ok: false, error: 'invalid' };
-  var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-  var post = boardPosts_(travelers, locals, today).filter(function (p) { return p.id === data.post_id; })[0];
-  if (!post) return { ok: false, error: 'closed' };
-  if (post.closed) return { ok: false, error: 'closed' };
-  var why = canComment_(me, post, travelers, today);
-  if (why) return { ok: false, error: why };
-  var all = {}; travelers.forEach(function (r) { all[r.id] = { row: r, type: 'traveler' }; }); locals.forEach(function (r) { all[r.id] = { row: r, type: 'local' }; });
-  var to;
-  if (me.row.id === post.id) {
-    // 글쓴이 → 댓글 단 사람 (댓글 id로 지정)
-    var c = rows_('comment').filter(function (x) { return x.id === data.to_comment && x.post_id === post.id && String(x.status).trim() === COMMENT_SHOWN; })[0];
-    if (!c || !all[c.from_id] || c.from_id === me.row.id) return { ok: false, error: 'closed' };
-    to = all[c.from_id];
-  } else to = all[post.id];
-  if (to.type === me.type) return { ok: false, error: 'same' };
-  if (!pairFits_(me.row, me.type, to.row)) return { ok: false, error: 'fit' };
+  var a = applies.filter(function (x) { return x.id === data.apply_id; })[0];
+  if (!a || a.to_id !== me.row.id) return { ok: false, error: 'invalid' };
+  var st = joinStatus_(a), ans = data.answer;
+  if (ans === 'remove') { if (st !== '참여') return { ok: false, error: 'invalid' }; setCell_('apply', a.id, 'status', '내보냄'); setCell_('apply', a.id, 'decided_at', nowKst_()); return { ok: true }; }
+  if (st !== '신청') return { ok: false, error: 'invalid' };
+  if (ans === 'decline') { setCell_('apply', a.id, 'status', '거절'); setCell_('apply', a.id, 'decided_at', nowKst_()); return { ok: true }; }
+  if (ans !== 'accept') return { ok: false, error: 'invalid' };
+  var byId = {}; travelers.concat(locals).forEach(function (r) { byId[r.id] = r; });
+  var seats = seatsOf_(me.row, me.type, applies, byId), from = byId[a.from_id] || {};
+  if (party_(from, a.from_type) > seats.cap - seats.filled) return { ok: false, error: 'full' };
+  setCell_('apply', a.id, 'status', '참여'); setCell_('apply', a.id, 'decided_at', nowKst_());
+  return { ok: true };
+}
+
+// 참여자: 방 나가기 (신청 취소 포함)
+function boardLeave_(data) {
+  var me = me_(data.token, rows_('traveler'), rows_('local'));
+  if (!me) return { ok: false, error: 'invalid' };
+  var a = rows_('apply').filter(function (x) { return x.from_id === me.row.id && x.to_id === data.post_id; }).pop();
+  if (!a || !/^(신청|참여)$/.test(joinStatus_(a))) return { ok: false, error: 'invalid' };
+  setCell_('apply', a.id, 'status', '나감'); setCell_('apply', a.id, 'decided_at', nowKst_());
+  return { ok: true };
+}
+
+// 글쓴이: 방 크기 (지금 채운 수보다 작게는 못 함)
+function boardRoom_(data) {
+  var travelers = rows_('traveler'), locals = rows_('local'), applies = rows_('apply');
+  var me = me_(data.token, travelers, locals);
+  if (!me) return { ok: false, error: 'invalid' };
+  var n = parseInt(data.size, 10);
+  var byId = {}; travelers.concat(locals).forEach(function (r) { byId[r.id] = r; });
+  var filled = seatsOf_(me.row, me.type, applies, byId).filled;
+  if (!(n >= 2 && n <= 12) || n < filled) return { ok: false, error: 'bad_size' };
+  setCell_(me.type, me.row.id, 'room_size', String(n));
+  return { ok: true, size: n };
+}
+
+// 글쓴이: 모임 약속 (참여자만 봄). 모두 비우면 지움
+function boardPlan_(data) {
+  var me = me_(data.token, rows_('traveler'), rows_('local'));
+  if (!me) return { ok: false, error: 'invalid' };
   var date = String(data.date || ''), time = String(data.time || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return { ok: false, error: 'bad_date' };
-  var trav = me.type === 'traveler' ? me.row : to.row;
-  var ar = LokoMatch.normDate(trav.arrive), lv = LokoMatch.normDate(trav.leave);
-  if ((ar && date < ar) || (lv && date > lv)) return { ok: false, error: 'bad_date' };
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || time < '07:00' || time > '21:00') return { ok: false, error: 'bad_time' };
   var place = scrubContacts_(String(data.place || '').replace(/\s+/g, ' ')).slice(0, 60);
   var note = scrubContacts_(String(data.note || '').replace(/\s+/g, ' ')).slice(0, 200);
+  if (!date && !time && !place && !note) { ['plan_date', 'plan_time', 'plan_place', 'plan_note'].forEach(function (h) { setCell_(me.type, me.row.id, h, ''); }); return { ok: true, cleared: true }; }
+  var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return { ok: false, error: 'bad_date' };
+  if (me.type === 'traveler') {
+    var ar = LokoMatch.normDate(me.row.arrive), lv = LokoMatch.normDate(me.row.leave);
+    if ((ar && date < ar) || (lv && date > lv)) return { ok: false, error: 'bad_date' };
+  }
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || time < '07:00' || time > '21:00') return { ok: false, error: 'bad_time' };
   if (place.length < 2) return { ok: false, error: 'bad_place' };
   if (MEET_UNSAFE.test(place + ' ' + note)) return { ok: false, error: 'unsafe' };
   if (COMMENT_BLOCK.test(place + ' ' + note)) return { ok: false, error: 'blocked' };
-  var meets = rows_('meet');
-  if (meets.some(function (m) { return m.from_id === me.row.id && m.to_id === to.row.id && m.post_id === post.id && m.status === '제안'; })) return { ok: false, error: 'pending' };
-  appendRow_('meet', { created_at: nowKst_(), status: '제안', post_id: post.id, from_id: me.row.id, from_type: me.type, from_name: me.row.name,
-    to_id: to.row.id, to_type: to.type, to_name: to.row.name, date: date, time: time, place: place, note: note });
+  setCell_(me.type, me.row.id, 'plan_date', date); setCell_(me.type, me.row.id, 'plan_time', time);
+  setCell_(me.type, me.row.id, 'plan_place', place); setCell_(me.type, me.row.id, 'plan_note', note);
   return { ok: true };
-}
-
-// 수락·거절(받은 사람), 취소(두 사람 모두)
-function boardMeetAnswer_(data) {
-  var travelers = rows_('traveler'), locals = rows_('local');
-  var me = me_(data.token, travelers, locals);
-  if (!me) return { ok: false, error: 'invalid' };
-  var m = rows_('meet').filter(function (x) { return x.id === data.meet_id; })[0];
-  if (!m) return { ok: false, error: 'closed' };
-  var a = data.answer, mine = m.from_id === me.row.id, theirs = m.to_id === me.row.id;
-  if (a === 'cancel') {
-    if (!(mine || theirs) || !/^(제안|확정)$/.test(m.status)) return { ok: false, error: 'invalid' };
-    setCell_('meet', m.id, 'status', '취소'); setCell_('meet', m.id, 'decided_at', nowKst_());
-    return { ok: true };
-  }
-  if (!theirs || m.status !== '제안') return { ok: false, error: 'invalid' };
-  if (a === 'decline') { setCell_('meet', m.id, 'status', '거절'); setCell_('meet', m.id, 'decided_at', nowKst_()); return { ok: true }; }
-  if (a !== 'accept') return { ok: false, error: 'invalid' };
-  setCell_('meet', m.id, 'status', '확정'); setCell_('meet', m.id, 'decided_at', nowKst_());
-  appendRow_('apply', { applied_at: nowKst_(), status: '약속 확정', from_id: m.from_id, from_type: m.from_type, from_name: m.from_name,
-    to_id: m.to_id, to_type: m.to_type, to_name: m.to_name, message: '약속 ' + m.date + ' ' + m.time + ' · ' + m.place + (m.note ? ' · ' + m.note : ''), message_tr: '', to_lang: '' });
-  setCell_(typeOf_(m.post_id), m.post_id, 'board_closed', 'Yes');
-  if (NOTIFY_EMAIL) MailApp.sendEmail(NOTIFY_EMAIL, '[LoKo.i] 약속 확정: ' + m.from_name + ' ↔ ' + m.to_name, m.date + ' ' + m.time + ' ' + m.place + ' — 단체 DM으로 연결해 주세요: ' + book_().getUrl());
-  return { ok: true };
-}
-
-// 나와 관련된 약속만 (상대는 닉네임·하트만)
-function myMeets_(me, meets, rowsById, mx) {
-  return meets.filter(function (m) { return m.from_id === me.row.id || m.to_id === me.row.id; }).map(function (m) {
-    var out = m.from_id === me.row.id, oid = out ? m.to_id : m.from_id, o = rowsById[oid] || {};
-    return { id: m.id, post_id: m.post_id, dir: out ? 'out' : 'in', status: m.status, date: m.date, time: m.time, place: m.place, note: m.note,
-      other: { type: out ? m.to_type : m.from_type, nick: nick_(o), manner: manner_(o, mx), country: o.country, resident_type: o.resident_type, nationality: o.nationality, age_range: o.age_range } };
-  });
 }
 
 // 시트 맨 아래에 한 줄 추가 (일반 텍스트, 수식 주입 방지)
@@ -531,9 +581,10 @@ function commentWho_(row, type, mx) {
 }
 
 // 이 글에 댓글을 쓸 수 있는지: '' = 가능, 아니면 이유
-function canComment_(me, post, travelers, today) {
+function canComment_(me, post, travelers, today, applies) {
   if (me.row.id !== post.id && post.type === me.type) return 'same';
-  if (post.closed && me.row.id !== post.id) return 'closed';
+  var member = (applies || []).some(function (a) { return a.to_id === post.id && a.from_id === me.row.id && joinStatus_(a) === '참여'; });
+  if (post.closed && me.row.id !== post.id && !member) return 'closed';
   if (me.type === 'local' && !isVerified_(me.row)) return 'unverified';
   if (me.type === 'traveler') {
     if (!LokoMatch.active([me.row], today, true).length || LokoTrust.check(me.row, 'traveler', travelers).level === 'risk') return 'inactive';
@@ -566,9 +617,10 @@ function boardComment_(data) {
   var me = me_(data.token, travelers, locals);
   if (!me) return { ok: false, error: 'invalid' };
   var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-  var post = boardPosts_(travelers, locals, today).filter(function (p) { return p.id === data.post_id; })[0];
+  var applies = rows_('apply');
+  var post = boardPosts_(travelers, locals, today, { apply: applies }).filter(function (p) { return p.id === data.post_id; })[0];
   if (!post) return { ok: false, error: 'closed' };
-  var why = canComment_(me, post, travelers, today);
+  var why = canComment_(me, post, travelers, today, applies);
   if (why) return { ok: false, error: why };
   var text = scrubContacts_(String(data.text || '').replace(/\s+/g, ' ')).slice(0, 300);
   if (!text) return { ok: false, error: 'empty' };

@@ -332,7 +332,7 @@
   function applicationList(rawT, rawL) {
     var wrap = el('div');
     var open = applications.filter(function (a) { return !/연결 완료|완료|취소|거절|done|cancel/i.test(a.status || ''); });
-    if (!open.length) { wrap.appendChild(el('p', 'empty', '아직 게시판 "같이 해요"가 없어요.')); return wrap; }
+    if (!open.length) { wrap.appendChild(el('p', 'empty', '아직 게시판 참여 신청이 없어요.')); return wrap; }
     var Tm = byId(rawT), Lm = byId(rawL), WHO = { traveler: '여행인', local: '현지인' };
     open.slice().reverse().forEach(function (a) {
       var t = a.from_type === 'traveler' ? Tm[a.from_id] : Tm[a.to_id], l = a.from_type === 'local' ? Lm[a.from_id] : Lm[a.to_id];
@@ -350,7 +350,7 @@
       row.appendChild(w1); row.appendChild(msgBox); row.appendChild(act);
       wrap.appendChild(row);
     });
-    wrap.appendChild(el('p', 'note', '"게시판 지원" 시트의 status를 "소개 보냄" → "연결 완료"처럼 바꿔 관리하세요. 받는 사람에게는 번역본(message_tr)을 소개 DM에 붙여 쓰면 돼요.'));
+    wrap.appendChild(el('p', 'note', '참여 신청은 글쓴이가 게시판에서 직접 수락·거절해요(status: 신청 → 참여/거절/나감/내보냄). 수락되면 같은 방끼리 연락처가 보이고 약속도 직접 잡아요. 운영자는 신고·문제만 확인하면 돼요.'));
     return wrap;
   }
 
@@ -446,7 +446,7 @@
 
     if (riskT.length || riskL.length) out.appendChild(el('p', 'form-msg err', '의심 신청 ' + (riskT.length + riskL.length) + '건은 배정에서 뺐어요. 아래 "신청자 점검"에서 확인하세요.'));
 
-    if (!demo) { out.appendChild(el('h2', 'sec', '게시판 같이 해요 ' + applications.length)); out.appendChild(applicationList(rawT, rawL)); }
+    if (!demo) { out.appendChild(el('h2', 'sec', '게시판 참여 신청·참여 ' + applications.length)); out.appendChild(applicationList(rawT, rawL)); }
     if (!demo) { out.appendChild(el('h2', 'sec', '게시판 댓글 ' + comments.length)); out.appendChild(commentList()); }
 
     out.appendChild(el('h2', 'sec', '추천 배정안'));

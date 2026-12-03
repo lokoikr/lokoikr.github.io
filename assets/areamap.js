@@ -81,7 +81,8 @@
     }
     return loadLeaflet().then(function () {
       var map = L.map(el, { center: [c0.lat, c0.lng], zoom: v ? zoomFor(r0) : 11, scrollWheelZoom: interactive, attributionControl: true, maxBounds: [[BOX.minLat - .2, BOX.minLng - .2], [BOX.maxLat + .2, BOX.maxLng + .2]] });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      // OSM 타일 서버는 어느 사이트인지(Referer) 없으면 403으로 막음 → 사이트 주소(경로 빼고)만 보냄
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
       var circle = null, dot = null, cb = null;
       function draw(a) {
         if (!circle) { circle = L.circle([a.lat, a.lng], { radius: a.radius, color: BLUE, weight: 2, fillOpacity: 0.15, interactive: false }).addTo(map); dot = L.circleMarker([a.lat, a.lng], { radius: 5, color: '#fff', weight: 2, fillColor: BLUE, fillOpacity: 1, interactive: false }).addTo(map); }

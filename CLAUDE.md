@@ -24,10 +24,10 @@
 | `assets/config.js` | ENDPOINT(Apps Script 웹 앱 URL), `PHOTO_UPLOAD: true` |
 | `admin/` | 매칭 관리 화면. 관리자 키로 시트 불러오기 / CSV / `?demo=1`(sample.js). 신청자 점검 탭, 소개 카드 만들기(html2canvas) |
 | `apps-script/Code.gs` | 구글 시트 'LoKo.i 웹 신청'에 저장. doPost(모든 칸 일반 텍스트, 사진은 드라이브 'LoKo.i 신청 사진'), doGet(`?key=` 관리자용 목록, `&photo=ID`). 시트 탭: 여행자 신청 / 현지인 등록. 새 항목은 열 자동 추가 → 열만 늘면 재배포 불필요 |
-| `board.html` | **공개 게시판(양방향)**: 여행인(국가)·현지인(부산) 글. `board_public = Yes`인 글만, 현지인은 확인 완료 후. 이름·사진·연락처·자기소개·직업·사는 구 없음. 한마디(여행인 `details`, 현지인 `board_note`)는 연락처 지우고 보는 사람 언어(ko/en/zh-TW)로 구글 번역해 `note_*` 칸에 저장. 신청서 제출 응답의 토큰 = 개인 링크(`?t=`, localStorage `lokoi_board_t`) → 상대편 글에 "같이 해요"(매칭 필수 조건 통과 시) → 시트 '게시판 지원' 탭. 내 글 내리기/올리기. 화면은 펨코·MLBPark식 표(번호·말머리·제목·글쓴이 국기·언제·등록·상태, 공지 고정, 15개씩 페이지). 말머리는 활동에서 자동(식사·동행·운동·직관·문화·체험·가족), 국기는 flag-icons CDN. 홈 메뉴·푸터에 링크. `?demo=1`(`&as=traveler|none`, `&lang=`) 예시 |
+| `board.html` | **공개 게시판(양방향)**: 여행인(국가)·현지인(부산) 글. `board_public = Yes`인 글만, 현지인은 확인 완료 후. 이름·사진·연락처·자기소개·직업·사는 구 없음. 한마디(여행인 `details`, 현지인 `board_note`)는 연락처 지우고 보는 사람 언어(ko/en/zh-TW)로 구글 번역해 `note_*` 칸에 저장. 신청서 제출 응답의 토큰 = 개인 링크(`?t=`, localStorage `lokoi_board_t`) → 상대편 글에 "같이 해요"(매칭 필수 조건 통과 시) → 시트 '게시판 지원' 탭. 내 글 내리기/올리기. 화면은 펨코·MLBPark식 표(번호·말머리·제목·글쓴이 국기·언제·등록·상태, 공지 고정, 15개씩 페이지). 말머리는 활동에서 자동(식사·동행·운동·직관·문화·체험·가족), 국기는 flag-icons CDN. 홈 메뉴·푸터에 링크. **댓글**: 개인 링크 있는 사람만(여행인 글엔 현지인, 현지인 글엔 여행인 + 글쓴이 답글), 이름 없이 국기·국가·나이대, 연락처 지움·데이트 표현 막음·하루 20개, 보는 사람 언어로 번역(text_ko/en/zh 캐시), 본인 삭제·글쓴이 숨기기·신고 2번 자동 숨김·admin '게시판 댓글'에서 숨기기/살리기 → 시트 '게시판 댓글' 탭. `?demo=1`(`&as=traveler|none`, `&lang=`) 예시 |
 | `apps-script/Lib.gs` | match.js+trust.js 묶음(자동 생성: `node tools/build-gs.js`). 게시판 필터·점수에 씀. **직접 고치지 않기** |
 | `dm-agent/` | 인스타 DM·댓글 다국어 응대 서버(Node). **현재 보류**(배포 안 함) |
-| `tests/` | `node tests/match.test.js`(18) · `node tests/trust.test.js`(7) · `node dm-agent/test.js`(13) · `node tests/board.test.js`(13) |
+| `tests/` | `node tests/match.test.js`(18) · `node tests/trust.test.js`(7) · `node dm-agent/test.js`(13) · `node tests/board.test.js`(16) |
 
 ## 배포
 - `main`에 push하면 1~2분 뒤 GitHub Pages에 반영. 빌드 없음(순수 HTML/JS).

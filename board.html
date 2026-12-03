@@ -103,7 +103,8 @@
     .c-title { display: block; line-height: 1.45; }
     .c-title .tt { display: inline; white-space: normal; font-size: 15px; }
     .c-title .grp, .c-title .nw, .c-title .tag { display: inline-grid; margin-left: 5px; vertical-align: 1px; }
-    .c-title .grp, .c-title .tag { display: inline-block; }
+    .c-title .grp, .c-title .tag, .c-title .cmt-n { display: inline-block; }
+    .c-title .cmt-n { margin-left: 4px; }
     .m2 .w2 { display: contents; }
     .m2 .w2 .fl { margin-left: 2px; }
   }
@@ -137,6 +138,28 @@
   .msg-ok { background: #E8F5EC; color: var(--ok); border-radius: 12px; padding: 12px; font-weight: 600; margin: 0; }
   .msg-info { background: var(--bg-soft); color: var(--ink-2); border-radius: 12px; padding: 12px; margin: 0; }
   .msg-err { background: #FDECEC; color: var(--danger); border-radius: 12px; padding: 12px; font-weight: 600; margin-top: 10px; }
+  /* 댓글 */
+  .cmt-n { flex: none; color: #D9480F; font-weight: 700; font-size: 12px; }
+  .cmts { border-top: 2px solid #050A34; margin-top: 18px; padding-top: 12px; }
+  .cmts h3 { font-size: 16px; margin: 0 0 8px; }
+  .cmts h3 b { color: #D9480F; }
+  .cmts ul { list-style: none; margin: 0 0 12px; padding: 0; }
+  .cm { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .cm.au { background: #F6F8FD; margin: 0 -18px; padding: 10px 18px; }
+  .cm-h { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); flex-wrap: wrap; }
+  .cm-h .c-who { font-size: 13px; }
+  .cm-h .au-tag { font-size: 11px; font-weight: 700; color: #fff; background: #085CF0; border-radius: 4px; padding: 0 5px; }
+  .cm-h .tm { margin-left: auto; font-size: 12px; }
+  .cm p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .cm .orig { margin: 2px 0 0; font-size: 12px; }
+  .cm-act { display: flex; gap: 10px; margin-top: 4px; }
+  .cm-act button { all: unset; cursor: pointer; font-size: 12px; color: var(--ink-3); min-height: 28px; }
+  .cm-act button:hover { color: var(--ink); text-decoration: underline; }
+  .cm-form { display: flex; gap: 8px; align-items: stretch; }
+  .cm-form textarea { flex: 1 1 auto; font: 15px var(--font-body); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; min-height: 64px; resize: vertical; }
+  .cm-form button { flex: none; border: 0; border-radius: 10px; background: #050A34; color: #fff; font: 700 14px var(--font-body); padding: 0 16px; cursor: pointer; }
+  .cm-form button:disabled { opacity: .5; }
+  .cmts .hint { font-size: 12px; color: var(--ink-3); margin: 6px 0 0; }
 </style>
 </head>
 <body>
@@ -172,6 +195,7 @@
   'use strict';
   var T = {
     ko: {
+      cmt: '댓글', cmtPh: '궁금한 점을 물어보세요. 예: 오후 3시도 괜찮아요?', cmtHint: '상대 언어로 번역돼요. 연락처는 자동으로 지워져요. 실제 연결은 "같이 해요"로 해요.', cmtSend: '등록', cmtNone: '아직 댓글이 없어요. 첫 댓글을 남겨 보세요.', cmtNeed: '댓글은 신청서를 낸 사람만 쓸 수 있어요.', cmtSame: '여행인 글에는 현지인이, 현지인 글에는 여행인이 댓글을 달 수 있어요. 글쓴이는 답글을 달 수 있어요.', author: '글쓴이', hideC: '숨기기', delC: '삭제', report: '신고', reported: '신고함', hideCAsk: '이 댓글을 숨길까요?', delCAsk: '내 댓글을 지울까요?', reportAsk: '이 댓글을 신고할까요? 신고가 쌓이면 숨겨져요.', blocked: '이성 만남·데이트 목적의 표현은 쓸 수 없어요.', limit: '오늘은 댓글을 더 쓸 수 없어요.', empty: '내용을 적어 주세요.', newCmt: '내 글에 댓글 {n}개', seeMine: '내 글 보기', cmtMine: '내 댓글',
       title: '부산 동행·모임 게시판', sub: '여행인과 부산 현지인이 같이 할 사람을 구해요. 서로 "같이 해요"가 되면 @lokoi.kr이 무료로 연결해 드려요.',
       c_all: '전체', c_meal: '식사', c_companion: '동행', c_sport: '운동·직관', c_culture: '문화·체험', c_family: '가족',
       h_no: '번호', h_cat: '말머리', h_title: '제목', h_who: '글쓴이', h_when: '언제', h_date: '등록', h_st: '상태',
@@ -203,6 +227,7 @@
       people: '{n}명', busan: '부산', from_x: '{c} 출신', hideAsk: '내 글을 게시판에서 내릴까요?'
     },
     en: {
+      cmt: 'Comments', cmtPh: 'Ask a question. e.g. Is 3 pm okay too?', cmtHint: 'We translate it for them. Contact details are removed. To actually meet, use "Let’s go".', cmtSend: 'Post', cmtNone: 'No comments yet. Be the first.', cmtNeed: 'Only people who have signed up can comment.', cmtSame: 'Locals comment on travelers’ posts and travelers on locals’ posts. The poster can reply.', author: 'Poster', hideC: 'Hide', delC: 'Delete', report: 'Report', reported: 'Reported', hideCAsk: 'Hide this comment?', delCAsk: 'Delete your comment?', reportAsk: 'Report this comment? It is hidden after a few reports.', blocked: 'Dating or romance-related messages are not allowed.', limit: 'You’ve reached today’s comment limit.', empty: 'Please write something.', newCmt: '{n} comments on your post', seeMine: 'Open my post', cmtMine: 'Mine',
       title: 'Busan buddy board', sub: 'Travelers and Busan locals looking for people to do things with. When both say "Let’s go", @lokoi.kr connects you, for free.',
       c_all: 'All', c_meal: 'Meal', c_companion: 'Explore', c_sport: 'Sports', c_culture: 'Culture', c_family: 'Family',
       h_no: 'No.', h_cat: 'Type', h_title: 'Title', h_who: 'Posted by', h_when: 'When', h_date: 'Posted', h_st: 'Status',
@@ -234,6 +259,7 @@
       people: '{n} ppl', busan: 'Busan', from_x: 'from {c}', hideAsk: 'Hide your post from the board?'
     },
     zh: {
+      cmt: '留言', cmtPh: '有問題可以問喔。例：下午 3 點也可以嗎？', cmtHint: '我們會翻譯給對方。聯絡方式會自動刪除。要見面請按「一起去」。', cmtSend: '送出', cmtNone: '還沒有留言，來留第一則吧。', cmtNeed: '報名後才能留言。', cmtSame: '在地人可以在旅人的貼文留言，旅人可以在在地人的貼文留言。發文者可以回覆。', author: '發文者', hideC: '隱藏', delC: '刪除', report: '檢舉', reported: '已檢舉', hideCAsk: '要隱藏這則留言嗎？', delCAsk: '要刪除你的留言嗎？', reportAsk: '要檢舉這則留言嗎？累積檢舉後會被隱藏。', blocked: '不能發表約會或交往目的的內容。', limit: '今天的留言數已達上限。', empty: '請輸入內容。', newCmt: '你的貼文有 {n} 則留言', seeMine: '看我的貼文', cmtMine: '我的',
       title: '釜山揪團留言板', sub: '旅人和釜山在地人在這裡找一起玩的夥伴。雙方都按「一起去」後，@lokoi.kr 會免費幫你們牽線。',
       c_all: '全部', c_meal: '吃飯', c_companion: '同行', c_sport: '運動·看球', c_culture: '文化體驗', c_family: '親子',
       h_no: '編號', h_cat: '分類', h_title: '標題', h_who: '發文者', h_when: '時間', h_date: '發文', h_st: '狀態',
@@ -443,6 +469,11 @@
     bar.appendChild(el('b', null, t('meHello', { n: me.name, w: t(me.type) })));
     var info = !me.verified ? t('meUnverified') : me.public ? t('mePublic') : t('mePrivate');
     bar.appendChild(el('span', 'grow', info));
+    if (me.new_comments) {
+      var nb = el('button', 'btn btn-primary btn-sm', t('newCmt', { n: me.new_comments })); nb.type = 'button';
+      nb.addEventListener('click', function () { var q = (data.posts || []).filter(function (x) { return x.id === me.id; })[0]; if (q) open(q); });
+      bar.appendChild(nb);
+    }
     if (me.verified) {
       var tg = el('button', 'btn btn-line btn-sm', me.public ? t('hide') : t('show')); tg.type = 'button';
       tg.addEventListener('click', function () {
@@ -539,6 +570,7 @@
       var cc = el('span', 'c-cat'); cc.appendChild(catNode(c)); b.appendChild(cc);
       var ct = el('span', 'c-title');
       ct.appendChild(el('span', 'tt', title(p)));
+      if (p.comments && p.comments.length) ct.appendChild(el('span', 'cmt-n', '[' + p.comments.length + ']'));
       var g = p.type === 'traveler' ? p.group_size : p.max_group;
       if (g) ct.appendChild(el('span', 'grp', '[' + t(p.type === 'traveler' ? 'grpT' : 'grpL', { n: g }) + ']'));
       if (p.posted === todayStr()) ct.appendChild(el('span', 'nw', 'N'));
@@ -600,7 +632,77 @@
     rows.forEach(function (r) { if (!r[1]) return; dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
     body.appendChild(dl);
     body.appendChild(joinBox(p));
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    if (demo || p.comments) body.appendChild(commentBox(p)); // 댓글을 지원하는 서버일 때만
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+  }
+
+  function fmtAt(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})\s*(\d{2}:\d{2})?/.exec(s || ''); if (!m) return '';
+    return (s.slice(0, 10) === todayStr() ? '' : m[2] + '.' + m[3] + ' ') + (m[4] || '');
+  }
+  // 댓글: 반대편 사람과 글쓴이만 씀, 이름 없이 국기·국가·나이대
+  function commentBox(p) {
+    var box = el('section', 'cmts'), list0 = p.comments || [];
+    var h = el('h3', null, t('cmt') + ' '); h.appendChild(el('b', null, String(list0.length))); box.appendChild(h);
+    var ul = el('ul');
+    if (!list0.length) ul.appendChild(el('li', 'empty', t('cmtNone'))), ul.lastChild.style.padding = '12px 0';
+    list0.forEach(function (c) {
+      var li = el('li', 'cm' + (c.author ? ' au' : '')), hd = el('div', 'cm-h');
+      hd.appendChild(whoNode(c.who || {}, true));
+      if (c.author) hd.appendChild(el('span', 'au-tag', t('author')));
+      if (c.mine && !c.author) hd.appendChild(el('span', 'tag mine', t('cmtMine')));
+      hd.appendChild(el('span', 'tm', fmtAt(c.at)));
+      li.appendChild(hd); li.appendChild(el('p', null, c.text));
+      if (c.src && c.src !== c.text) { var o = el('details', 'orig'); o.appendChild(el('summary', null, t('autoTr') + ' ' + t('orig'))); o.appendChild(el('p', null, c.src)); li.appendChild(o); }
+      var act = el('div', 'cm-act');
+      var meId = data.me && data.me.id;
+      if (c.mine) act.appendChild(cmBtn(t('delC'), t('delCAsk'), 'board_comment_hide', c, p));
+      else if (meId && meId === p.id) act.appendChild(cmBtn(t('hideC'), t('hideCAsk'), 'board_comment_hide', c, p));
+      if (meId && !c.mine) act.appendChild(c.reported ? el('span', null, t('reported')) : cmBtn(t('report'), t('reportAsk'), 'board_comment_report', c, p));
+      if (act.childNodes.length) li.appendChild(act);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    var why = !data.me ? 'cmtNeed' : demo ? (p.type === data.me.type && p.id !== data.me.id ? 'same' : 'ok') : data.me.cc ? (data.me.cc[p.id] || 'closed') : 'closed';
+    if (why !== 'ok') { box.appendChild(el('p', 'msg-info', t(why === 'same' ? 'cmtSame' : why))); return box; }
+    var f = el('div', 'cm-form'), ta = el('textarea'), b = el('button', null, t('cmtSend'));
+    ta.maxLength = 300; ta.placeholder = t('cmtPh'); ta.setAttribute('aria-label', t('cmt')); b.type = 'button';
+    var err = el('p', 'msg-err'); err.hidden = true;
+    b.addEventListener('click', function () {
+      var text = ta.value.trim(); if (!text) { err.textContent = t('empty'); err.hidden = false; return; }
+      b.disabled = true; err.hidden = true;
+      if (demo) {
+        p.comments = (p.comments || []).concat([{ id: 'C' + Date.now(), at: todayStr() + ' ' + new Date().toTimeString().slice(0, 5), author: data.me.id === p.id, mine: true, text: text, src: text, who: demoWho() }]);
+        render(); open(p); return;
+      }
+      post({ action: 'board_comment', token: token, post_id: p.id, text: text }).then(function (r) {
+        if (r.ok) { reload(p.id); return; }
+        b.disabled = false; err.textContent = t(r.error === 'fit' ? 'no_fit' : r.error || 'sendFail'); err.hidden = false;
+      });
+    });
+    f.appendChild(ta); f.appendChild(b); box.appendChild(f); box.appendChild(err);
+    box.appendChild(el('p', 'hint', t('cmtHint')));
+    return box;
+  }
+  function cmBtn(label, ask, action, c, p) {
+    var b = el('button', null, label); b.type = 'button';
+    b.addEventListener('click', function () {
+      if (!window.confirm(ask)) return;
+      b.disabled = true;
+      if (demo) { if (action === 'board_comment_report') c.reported = true; else p.comments = p.comments.filter(function (x) { return x !== c; }); render(); open(p); return; }
+      post({ action: action, token: token, comment_id: c.id }).then(function (r) { if (r.ok) reload(p.id); else b.disabled = false; });
+    });
+    return b;
+  }
+  // 다시 불러온 뒤 같은 글을 다시 엶
+  function reload(postId) {
+    fetch(cfg.ENDPOINT + '?board=1&lang=' + lang + (token ? '&t=' + encodeURIComponent(token) : ''))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (!d.ok) return; data = d; render(); var q = (d.posts || []).filter(function (x) { return x.id === postId; })[0]; if (q) open(q); });
+  }
+  function demoWho() {
+    var mp = (data.posts || []).filter(function (x) { return x.id === data.me.id; })[0] || {};
+    return { type: data.me.type, country: mp.country, resident_type: mp.resident_type, nationality: mp.nationality, age_range: mp.age_range };
   }
 
   function joinBox(p) {
@@ -668,6 +770,27 @@
       ? { id: 'T1', type: 'traveler', name: 'Mei', public: true, verified: true, applied: [], fit: { L1: 88, L4: 64, L2: 41, L5: 'fit', L6: 72 } }
       : { id: 'L1', type: 'local', name: '지은', public: true, verified: true, applied: ['T3'], fit: { T1: 86, T4: 74, T2: 71, T3: 52, T5: 47, T6: 69, T7: 'fit', T8: 38, T9: 63, T10: 44, T11: 58, T12: 'fit' } };
     if (me) posts.forEach(function (p) { if (p.type === me.type && p.id !== me.id) me.fit[p.id] = 'same'; });
+    // 예시 댓글 (from = 쓴 사람 글 id)
+    var KR = { type: 'local', resident_type: 'Korean' };
+    var C = {
+      T1: [
+        { from: 'L1', who: { type: 'local', resident_type: 'Korean', age_range: '25-29' }, at: d(0) + ' 10:12', text: X('남포동 할매국밥집 추천해요! 오후 2시쯤 괜찮으세요?', 'Try the old grandma pork soup place in Nampo! Is 2 pm okay?'), src: '남포동 할매국밥집 추천해요! 오후 2시쯤 괜찮으세요?' },
+        { from: 'T1', who: { type: 'traveler', country: 'Taiwan', age_range: '25-34' }, at: d(0) + ' 11:40', text: X('좋아요! 2시 괜찮아요 😊', 'Sounds great! 2 pm works 😊'), src: '好啊！兩點可以 😊' }
+      ],
+      L1: [
+        { from: 'T6', who: { type: 'traveler', country: 'Singapore', age_range: '25-34' }, at: d(-1) + ' 19:05', text: X('시장 골목 저희도 가고 싶어요! 토요일 오전도 되나요?', 'We’d love the market alleys too! Is Saturday morning okay?'), src: 'We’d love the market alleys too! Is Saturday morning okay?' },
+        { from: 'T1', who: { type: 'traveler', country: 'Taiwan', age_range: '25-34' }, at: d(0) + ' 09:30', text: X('영도 산책 코스 몇 시간 걸려요?', 'How long is the Yeongdo walk?'), src: '影島散步大概要多久？' }
+      ],
+      T4: [{ from: 'L2', who: { type: 'local', resident_type: 'Korean', age_range: '30-34' }, at: d(0) + ' 13:20', text: X('사직은 1루 응원석이 제일 재밌어요. 저도 그날 가요!', 'First-base cheering seats are the most fun at Sajik. I’m going that day too!'), src: '사직은 1루 응원석이 제일 재밌어요. 저도 그날 가요!' }],
+      T3: [{ from: 'L5', who: { type: 'local', resident_type: 'Korean', age_range: '35-39' }, at: d(-2) + ' 08:50', text: X('송정 해변은 아이들 놀기 좋아요. 오전엔 사람도 적어요', 'Songjeong beach is great for kids, and quiet in the morning'), src: '송정 해변은 아이들 놀기 좋아요. 오전엔 사람도 적어요' }]
+    };
+    posts.forEach(function (p) {
+      p.comments = (C[p.id] || []).map(function (c, i) { return { id: p.id + 'c' + i, at: c.at, who: c.who, text: c.text, src: c.src, author: c.from === p.id, mine: !!(me && c.from === me.id) }; });
+    });
+    if (me) {
+      var minePost = posts.filter(function (p) { return p.id === me.id; })[0];
+      me.new_comments = minePost ? minePost.comments.filter(function (c) { return !c.author; }).length : 0;
+    }
     return { ok: true, lang: lang, posts: posts, me: me };
   }
 

@@ -26,14 +26,14 @@ function reset() {
   lo.find(r => r.id === 'L1').board_note = '남포동 돼지국밥 단골집 알려 드려요. 카톡 jieun99';
   lo.find(r => r.id === 'L3').board_public = 'No (내림)';
   Object.entries(TOK).forEach(([id, tok]) => (id[0] === 'T' ? tr : lo).find(r => r.id === id).board_token = tok);
-  sheet = { traveler: tr, local: lo, apply: [] }; writes = []; appended = [];
+  sheet = { traveler: tr, local: lo, apply: [], comment: [] }; writes = []; appended = [];
 }
 ctx.rows_ = type => sheet[type];
 ctx.setCell_ = (type, id, h, v) => { writes.push([type, id, h, v]); sheet[type].find(r => r.id === id)[h] = v; };
 ctx.getSheet_ = type => ({
   getLastColumn: () => ctx.COLUMNS[type].length, getLastRow: () => sheet[type].length + 1,
   getRange: (r) => ({ getValues: () => [ctx.COLUMNS[type]], setNumberFormat() { return this; },
-    setValues: v => { const o = { id: 'A' + r }; ctx.COLUMNS[type].forEach((h, j) => o[h] = v[0][j]); sheet[type].push(o); appended.push(o); } })
+    setValues: v => { const o = { id: type[0].toUpperCase() + r }; ctx.COLUMNS[type].forEach((h, j) => o[h] = v[0][j]); sheet[type].push(o); appended.push(o); } })
 });
 const posts = (today = '2026-12-01') => ctx.boardPosts_(sheet.traveler, sheet.local, today);
 const board = (p) => ctx.board_(p);
@@ -157,6 +157,61 @@ t('관리자 링크: 키 필요, 여행인·현지인 모두, reset이면 새 �
   assert.strictEqual(ctx.boardLink_({ key: 'ADMIN', row_id: 'L1' }).link, 'https://lokoikr.github.io/board.html?t=' + TOK.L1);
   assert(/\?t=uuid/.test(ctx.boardLink_({ key: 'ADMIN', row_id: 'T2', reset: true }).link));
   assert(/\?t=uuid/.test(ctx.boardLink_({ key: 'ADMIN', row_id: 'L4' }).link));
+});
+
+t('댓글: 반대편·글쓴이만, 연락처 지움, 데이트 표현·확인 전·같은 편·잘못된 링크는 막힘', () => {
+  reset();
+  const r = ctx.boardComment_({ token: TOK.L1, post_id: 'T1', text: '오후 3시도 괜찮아요? 카톡 jieun99' });
+  assert(r.ok && !r.dup, JSON.stringify(r));
+  const c = appended[0];
+  assert.deepStrictEqual([c.id[0], c.post_id, c.from_id, c.from_type, c.status], ['C', 'T1', 'L1', 'local', '보임']);
+  assert(!/jieun99/.test(c.text), c.text);
+  assert.strictEqual(ctx.boardComment_({ token: TOK.L1, post_id: 'T1', text: '오후 3시도 괜찮아요? 카톡 jieun99' }).dup, true, '같은 댓글 두 번');
+  assert(ctx.boardComment_({ token: TOK.T1, post_id: 'T1', text: 'Yes, 3pm works!' }).ok, '글쓴이 답글');
+  assert.strictEqual(ctx.boardComment_({ token: TOK.T2, post_id: 'T1', text: 'me too' }).error, 'same');
+  assert.strictEqual(ctx.boardComment_({ token: TOK.L6, post_id: 'T1', text: 'hi' }).error, 'unverified');
+  assert.strictEqual(ctx.boardComment_({ token: TOK.L2, post_id: 'T1', text: 'Looking for a girlfriend' }).error, 'blocked');
+  assert.strictEqual(ctx.boardComment_({ token: TOK.L2, post_id: 'T1', text: '   ' }).error, 'empty');
+  assert.strictEqual(ctx.boardComment_({ token: TOK.L2, post_id: 'T5', text: 'hi' }).error, 'closed');
+  assert.strictEqual(ctx.boardComment_({ token: 'nope_nope_nope_nope_nope', post_id: 'T1', text: 'hi' }).error, 'invalid');
+  assert(ctx.boardComment_({ token: TOK.L2, post_id: 'T1', text: 'Which date works for you?' }).ok, '"date"는 막지 않음');
+  assert.strictEqual(appended.length, 3);
+});
+
+t('게시판의 댓글: 이름 없이 국가·나이대, 보는 사람 언어로 번역·저장본 재사용, 내 글 새 댓글 수', () => {
+  reset();
+  ctx.boardComment_({ token: TOK.L1, post_id: 'T1', text: '오후 3시 괜찮아요?' });
+  ctx.boardComment_({ token: TOK.T1, post_id: 'T1', text: 'Yes!' });
+  const d = board({ board: '1', lang: 'zh', t: TOK.T1 });
+  const cs = d.posts.find(p => p.id === 'T1').comments;
+  assert.strictEqual(cs.length, 2);
+  assert(/^\[zh-TW\] 오후/.test(cs[0].text) && cs[0].src === '오후 3시 괜찮아요?');
+  assert.deepStrictEqual([cs[0].author, cs[1].author, !!cs[1].mine], [false, true, true]);
+  assert.strictEqual(cs[0].who.type, 'local');
+  assert(!/김지은|Jieun|jieun|Mei|from_name/.test(JSON.stringify(cs)), JSON.stringify(cs));
+  assert.strictEqual(d.me.new_comments, 1);
+  assert.strictEqual(d.me.cc.L1, 'ok'); assert.strictEqual(d.me.cc.T2, 'same'); assert.strictEqual(d.me.cc.T1, 'ok');
+  const n = writes.filter(w => w[2] === 'text_zh').length; assert.strictEqual(n, 2);
+  board({ board: '1', lang: 'zh' }); assert.strictEqual(writes.filter(w => w[2] === 'text_zh').length, 2, '두 번째는 번역 안 함');
+  assert(!board({ board: '1', lang: 'en' }).me, '토큰 없이도 댓글은 보임');
+  assert.strictEqual(board({ board: '1', lang: 'en' }).posts.find(p => p.id === 'T1').comments.length, 2);
+});
+
+t('댓글 숨기기(본인·글쓴이만)·신고 2번이면 숨김·관리자 숨기기/살리기', () => {
+  reset();
+  ctx.boardComment_({ token: TOK.L1, post_id: 'T1', text: 'hello' });
+  const id = appended[0].id, row = () => sheet.comment.find(c => c.id === id);
+  assert.strictEqual(ctx.boardCommentHide_({ token: TOK.L2, comment_id: id }).error, 'invalid', '남의 글·남의 댓글');
+  assert(ctx.boardCommentHide_({ token: TOK.T1, comment_id: id }).ok); assert.strictEqual(row().status, '숨김(글쓴이)');
+  assert.strictEqual(board({ board: '1' }).posts.find(p => p.id === 'T1').comments.length, 0);
+  assert.strictEqual(ctx.boardCommentAdmin_({ key: 'x', comment_id: id, show: true }).error, 'key');
+  assert(ctx.boardCommentAdmin_({ key: 'ADMIN', comment_id: id, show: true }).ok); assert.strictEqual(row().status, '보임');
+  ctx.boardCommentReport_({ token: TOK.T2, comment_id: id });
+  assert.strictEqual(ctx.boardCommentReport_({ token: TOK.T2, comment_id: id }).dup, true);
+  assert.strictEqual(row().status, '보임');
+  ctx.boardCommentReport_({ token: TOK.L2, comment_id: id });
+  assert.strictEqual(row().status, '숨김(신고)'); assert.strictEqual(row().reports, '2');
+  assert(ctx.boardCommentHide_({ token: TOK.L1, comment_id: id }).ok); assert.strictEqual(row().status, '삭제(본인)');
 });
 
 console.log(n + ' tests passed');

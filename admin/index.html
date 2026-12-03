@@ -273,7 +273,7 @@
     local: [['name_en', '영문 이름'], ['resident_type', '구분'], ['nationality', '국적'], ['busan_years', '부산 거주'], ['occupation', '하는 일'], ['age_range', '나이대'], ['gender', '성별'], ['home_district', '사는 구'], ['intro', '자기소개'], ['fav_spot', '단골 장소'], ['buddy_pref', '만나고 싶은 사람'], ['languages', '언어'], ['language_level', '외국어 수준'], ['activities', '활동'], ['availability', '가능 시간'], ['frequency', '빈도'], ['max_group', '최대 인원'], ['board_public', '게시판 공개'], ['board_note', '게시판 한마디'], ['instagram', '인스타'], ['contact_id', '연락처'], ['email', '이메일'], ['status', '상태'], ['fill_seconds', '작성 시간(초)'], ['submitted_at', '신청 시각']]
   };
   var ORDER = { risk: 0, check: 1, ok: 2 };
-  var applications = [];
+  var applications = [], comments = [];
 
   // 게시판 개인 링크 다시 보내기 (신청서를 내면 자동으로 생김. 잃어버렸을 때 DM으로 보내 줌)
   function boardLinkBox(r, type) {
@@ -323,6 +323,31 @@
       wrap.appendChild(row);
     });
     wrap.appendChild(el('p', 'note', '"게시판 지원" 시트의 status를 "소개 보냄" → "연결 완료"처럼 바꿔 관리하세요. 받는 사람에게는 번역본(message_tr)을 소개 DM에 붙여 쓰면 돼요.'));
+    return wrap;
+  }
+
+  // 게시판 댓글: 최근 것부터, 숨기기/다시 보이기 (신고 2번이면 자동 숨김)
+  function commentList() {
+    var wrap = el('div');
+    if (!comments.length) { wrap.appendChild(el('p', 'empty', '아직 댓글이 없어요.')); return wrap; }
+    comments.slice().reverse().slice(0, 60).forEach(function (c) {
+      var row = el('div', 'pick'), shown = String(c.status || '').trim() === '보임';
+      row.appendChild(el('span', shown ? 'tag' : 'tag no', c.status || '?'));
+      if (+c.reports) row.appendChild(el('span', 'tag warn', '신고 ' + c.reports));
+      row.appendChild(el('b', null, (c.from_type === 'local' ? '현지인 ' : '여행인 ') + (c.from_name || c.from_id) + ' → ' + c.post_id));
+      row.appendChild(el('span', null, '“' + c.text + '” · ' + c.created_at));
+      var b = el('button', 'btn btn-line btn-sm', shown ? '숨기기' : '다시 보이기'); b.type = 'button';
+      b.addEventListener('click', function () {
+        var cfg = window.LOKOI_CONFIG || {}; b.disabled = true;
+        fetch(cfg.ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'board_comment_admin', key: document.getElementById('akey').value.trim(), comment_id: c.id, show: !shown }) })
+          .then(function (x) { return x.json(); })
+          .then(function (d) { if (d.ok) { c.status = shown ? '숨김(관리자)' : '보임'; b.textContent = '완료 (' + c.status + ')'; } else { b.disabled = false; b.textContent = '실패 (' + d.error + ')'; } })
+          .catch(function () { b.disabled = false; });
+      });
+      row.appendChild(b);
+      wrap.appendChild(row);
+    });
+    wrap.appendChild(el('p', 'note', '"게시판 댓글" 시트의 status: 보임 / 숨김(글쓴이) / 삭제(본인) / 숨김(신고) / 숨김(관리자). 시트에서 직접 바꿔도 돼요.'));
     return wrap;
   }
 
@@ -393,6 +418,7 @@
     if (riskT.length || riskL.length) out.appendChild(el('p', 'form-msg err', '의심 신청 ' + (riskT.length + riskL.length) + '건은 배정에서 뺐어요. 아래 "신청자 점검"에서 확인하세요.'));
 
     if (!demo) { out.appendChild(el('h2', 'sec', '게시판 같이 해요 ' + applications.length)); out.appendChild(applicationList(rawT, rawL)); }
+    if (!demo) { out.appendChild(el('h2', 'sec', '게시판 댓글 ' + comments.length)); out.appendChild(commentList()); }
 
     out.appendChild(el('h2', 'sec', '추천 배정안'));
     if (!res.matches.length) out.appendChild(el('p', 'empty', '조건에 맞는 배정이 없어요.'));
@@ -471,6 +497,7 @@
         msg.textContent = '여행자 ' + d.travelers.length + '건, 현지인 ' + d.locals.length + '명을 불러왔어요.';
         sheetMode = true;
         applications = d.applications || [];
+        comments = d.comments || [];
         render(d.travelers, d.locals, false);
       })
       .catch(function () { msg.textContent = '불러오지 못했어요. 인터넷 연결이나 배포 주소를 확인해 주세요.'; });

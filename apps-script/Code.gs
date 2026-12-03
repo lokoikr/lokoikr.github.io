@@ -42,6 +42,10 @@ function doPost(e) {
     if (data.action === 'board_apply') return json_(boardApply_(data));
     if (data.action === 'board_link') return json_(boardLink_(data));
     if (data.action === 'board_visibility') return json_(boardVisibility_(data));
+    if (data.action === 'board_comment') return json_(boardComment_(data));
+    if (data.action === 'board_comment_hide') return json_(boardCommentHide_(data));
+    if (data.action === 'board_comment_report') return json_(boardCommentReport_(data));
+    if (data.action === 'board_comment_admin') return json_(boardCommentAdmin_(data));
     var type = data.form_type === 'local' ? 'local' : 'traveler';
     if (data.website) return json_({ ok: true }); // 봇 차단용 숨은 칸
 
@@ -100,7 +104,7 @@ function doGet(e) {
   var adminKey = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
   if (!key || !adminKey || key !== adminKey) return json_({ ok: true, service: 'LoKo.i forms' });
   if (e.parameter.photo) return json_(photo_(e.parameter.photo));
-  return json_({ ok: true, travelers: rows_('traveler'), locals: rows_('local'), applications: rows_('apply') });
+  return json_({ ok: true, travelers: rows_('traveler'), locals: rows_('local'), applications: rows_('apply'), comments: rows_('comment') });
 }
 
 function photoFolder_() {
@@ -277,14 +281,19 @@ function board_(params) {
   var byId = {}; travelers.concat(locals).forEach(function (r) { byId[r.id] = r; });
   translateNotes_(posts, lang, byId);
   var out = { ok: true, lang: lang, posts: posts };
+  var me = params.t ? me_(params.t, travelers, locals) : null;
+  attachComments_(posts, rows_('comment'), byId, lang, me);
   if (params.t) {
-    var me = me_(params.t, travelers, locals);
     if (!me) out.bad_token = true;
     else {
       var fit = {};
       posts.forEach(function (p) { var c = canJoin_(me, p, travelers, locals, today); fit[p.id] = c.ok ? c.score : c.why; });
       out.me = { id: me.row.id, type: me.type, name: firstName_(me.row.name), public: isPublic_(me.row), verified: me.type === 'traveler' || isVerified_(me.row), fit: fit,
         applied: rows_('apply').filter(function (a) { return a.from_id === me.row.id; }).map(function (a) { return a.to_id; }) };
+      var cc = {}; posts.forEach(function (p) { cc[p.id] = canComment_(me, p, travelers, today) || 'ok'; });
+      out.me.cc = cc;
+      var mine = posts.filter(function (p) { return p.id === me.row.id; })[0];
+      out.me.new_comments = mine ? mine.comments.filter(function (c) { return !c.author; }).length : 0;
     }
   }
   return out;
@@ -307,11 +316,7 @@ function boardApply_(data) {
   var row = { applied_at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'), status: '신규',
     from_id: me.row.id, from_type: me.type, from_name: me.row.name, to_id: other.id, to_type: post.type, to_name: other.name,
     message: msg, message_tr: tr, to_lang: toLang };
-  var sheet = getSheet_('apply');
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length);
-  range.setNumberFormat('@');
-  range.setValues([headers.map(function (h) { var v = row[h] == null ? '' : String(row[h]); return /^[=+\-@]/.test(v) ? "'" + v : v; })]);
+  appendRow_('apply', row);
   if (NOTIFY_EMAIL) MailApp.sendEmail(NOTIFY_EMAIL, '[LoKo.i] 게시판 같이 해요: ' + me.row.name + ' → ' + other.name, '관리 화면에서 소개 카드를 보내 주세요: ' + book_().getUrl());
   return { ok: true };
 }
@@ -334,6 +339,125 @@ function boardLink_(data) {
   var token = row.board_token;
   if (!token || data.reset) { token = newToken_(); setCell_(type, row.id, 'board_token', token); }
   return { ok: true, link: BOARD_URL + '?t=' + token };
+}
+
+// 시트 맨 아래에 한 줄 추가 (일반 텍스트, 수식 주입 방지)
+function appendRow_(type, row) {
+  var sheet = getSheet_(type);
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length);
+  range.setNumberFormat('@');
+  range.setValues([headers.map(function (h) { var v = row[h] == null ? '' : String(row[h]); return (/^[=+\-@]/.test(v) ? "'" + v : v).slice(0, 2000); })]);
+}
+
+/* ───────── 게시판 댓글 ─────────
+ * - 개인 링크(신청서를 낸 사람)만 씀. 여행인 글엔 현지인, 현지인 글엔 여행인, 그리고 글쓴이(답글)만.
+ * - 이름 대신 국기·국가·나이대만 보임. 연락처는 지우고, 데이트 목적 표현은 막고, 보는 사람 언어로 번역(text_ko/en/zh에 저장).
+ * - 글쓴이와 댓글 쓴 사람은 숨길 수 있고, 신고 2번이면 자동으로 숨김. 관리 화면에서 숨기기/살리기.
+ * - 실제 연결은 계속 "같이 해요" → @lokoi.kr 단체 DM.
+ */
+COLUMNS.comment = ['created_at', 'status', 'post_id', 'from_id', 'from_type', 'from_name', 'text', 'reports', 'reporters', 'text_ko', 'text_en', 'text_zh'];
+SHEET_NAMES.comment = '게시판 댓글';
+var COMMENT_SHOWN = '보임';
+var COMMENT_DAILY_MAX = 20;
+var COMMENT_REPORT_HIDE = 2;
+var COMMENT_BLOCK = /\b(dating|girl ?friend|boy ?friend|sexy|hook ?up|one night|romance|massage|single (girls?|guys?|ladies))\b|여친|남친|애인|연애|섹시|원나잇|데이트|约会|女朋友|男朋友|约炮|一夜情/i;
+
+function nowKst_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'); }
+
+// 댓글 쓴 사람: 이름 없이 국가·나이대만
+function commentWho_(row, type) {
+  var w = { type: type, age_range: row.age_range || '' };
+  if (type === 'traveler') w.country = row.country || '';
+  else { w.resident_type = row.resident_type || ''; if (row.nationality) w.nationality = row.nationality; }
+  return w;
+}
+
+// 이 글에 댓글을 쓸 수 있는지: '' = 가능, 아니면 이유
+function canComment_(me, post, travelers, today) {
+  if (me.row.id !== post.id && post.type === me.type) return 'same';
+  if (me.type === 'local' && !isVerified_(me.row)) return 'unverified';
+  if (me.type === 'traveler') {
+    if (!LokoMatch.active([me.row], today, true).length || LokoTrust.check(me.row, 'traveler', travelers).level === 'risk') return 'inactive';
+  } else if (!LokoMatch.active([me.row], '', false).length) return 'inactive';
+  return '';
+}
+
+// 공개 글마다 보이는 댓글을 붙임 (보는 사람 언어로 번역, 저장본 재사용)
+function attachComments_(posts, comments, rowsById, lang, me) {
+  var col = 'text_' + lang, byPost = {};
+  comments.forEach(function (c) { if (String(c.status || '').trim() === COMMENT_SHOWN) (byPost[c.post_id] = byPost[c.post_id] || []).push(c); });
+  posts.forEach(function (p) {
+    p.comments = (byPost[p.id] || []).map(function (c) {
+      var from = rowsById[c.from_id];
+      var tr = c[col];
+      if (!tr) {
+        try { tr = LanguageApp.translate(c.text, '', BOARD_LANGS[lang]); setCell_('comment', c.id, col, tr); } catch (err) { tr = ''; }
+      }
+      var o = { id: c.id, at: c.created_at, author: c.from_id === p.id, text: tr || c.text, src: c.text,
+        who: from ? commentWho_(from, c.from_type) : { type: c.from_type } };
+      if (me && c.from_id === me.row.id) o.mine = true;
+      if (me && String(c.reporters || '').split(',').indexOf(me.row.id) !== -1) o.reported = true;
+      return o;
+    });
+  });
+}
+
+function boardComment_(data) {
+  var travelers = rows_('traveler'), locals = rows_('local');
+  var me = me_(data.token, travelers, locals);
+  if (!me) return { ok: false, error: 'invalid' };
+  var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  var post = boardPosts_(travelers, locals, today).filter(function (p) { return p.id === data.post_id; })[0];
+  if (!post) return { ok: false, error: 'closed' };
+  var why = canComment_(me, post, travelers, today);
+  if (why) return { ok: false, error: why };
+  var text = scrubContacts_(String(data.text || '').replace(/\s+/g, ' ')).slice(0, 300);
+  if (!text) return { ok: false, error: 'empty' };
+  if (COMMENT_BLOCK.test(text)) return { ok: false, error: 'blocked' };
+  var mine = rows_('comment').filter(function (c) { return c.from_id === me.row.id; });
+  if (mine.some(function (c) { return c.post_id === post.id && c.text === text; })) return { ok: true, dup: true };
+  if (mine.filter(function (c) { return String(c.created_at || '').slice(0, 10) === today; }).length >= COMMENT_DAILY_MAX) return { ok: false, error: 'limit' };
+  appendRow_('comment', { created_at: nowKst_(), status: COMMENT_SHOWN, post_id: post.id, from_id: me.row.id, from_type: me.type,
+    from_name: me.row.name, text: text, reports: '0', reporters: '' });
+  return { ok: true };
+}
+
+// 숨기기: 댓글 쓴 사람(본인) 또는 그 글의 글쓴이
+function boardCommentHide_(data) {
+  var me = me_(data.token, rows_('traveler'), rows_('local'));
+  if (!me) return { ok: false, error: 'invalid' };
+  var c = rows_('comment').filter(function (x) { return x.id === data.comment_id; })[0];
+  if (!c) return { ok: false, error: 'closed' };
+  if (c.from_id === me.row.id) setCell_('comment', c.id, 'status', '삭제(본인)');
+  else if (c.post_id === me.row.id) setCell_('comment', c.id, 'status', '숨김(글쓴이)');
+  else return { ok: false, error: 'invalid' };
+  return { ok: true };
+}
+
+// 신고: 개인 링크가 있는 사람만, 한 사람 한 번. 2번 쌓이면 숨김
+function boardCommentReport_(data) {
+  var me = me_(data.token, rows_('traveler'), rows_('local'));
+  if (!me) return { ok: false, error: 'invalid' };
+  var c = rows_('comment').filter(function (x) { return x.id === data.comment_id; })[0];
+  if (!c) return { ok: false, error: 'closed' };
+  var who = String(c.reporters || '').split(',').filter(Boolean);
+  if (who.indexOf(me.row.id) !== -1) return { ok: true, dup: true };
+  who.push(me.row.id);
+  setCell_('comment', c.id, 'reporters', who.join(','));
+  setCell_('comment', c.id, 'reports', String(who.length));
+  if (who.length >= COMMENT_REPORT_HIDE && String(c.status).trim() === COMMENT_SHOWN) setCell_('comment', c.id, 'status', '숨김(신고)');
+  return { ok: true };
+}
+
+// 관리 화면: 댓글 숨기기 / 다시 보이기
+function boardCommentAdmin_(data) {
+  var adminKey = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!data.key || !adminKey || data.key !== adminKey) return { ok: false, error: 'key' };
+  var c = rows_('comment').filter(function (x) { return x.id === data.comment_id; })[0];
+  if (!c) return { ok: false, error: 'not found' };
+  setCell_('comment', c.id, 'status', data.show ? COMMENT_SHOWN : '숨김(관리자)');
+  return { ok: true };
 }
 
 // id(T5 = 5번째 줄)의 칸 하나를 씀. 열이 없으면 맨 뒤에 추가

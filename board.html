@@ -19,58 +19,120 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-  .bd { padding-top: 24px; padding-bottom: 80px; max-width: 860px; }
-  .bd h1 { font-family: var(--font-head); font-size: clamp(28px, 5vw, 40px); letter-spacing: -1px; margin: 0 0 4px; }
-  .bd .sub { color: var(--ink-3); margin: 0 0 16px; font-size: 15px; }
-  .cta { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
-  .cta .btn { flex: 1 1 200px; }
-  .mebar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--bg-soft); border-radius: 14px; padding: 12px 14px; margin: 0 0 18px; font-size: 15px; }
-  .mebar b { font-weight: 700; }
-  .mebar .grow { flex: 1 1 auto; color: var(--ink-3); }
-  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
-  .tabs { display: flex; gap: 2px; flex: 1 1 auto; overflow-x: auto; }
-  .tabs button { border: 0; background: none; font: 600 15px var(--font-body); color: var(--ink-3); padding: 12px 10px; min-height: 44px; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
-  .tabs button[aria-pressed=true] { color: var(--ink); border-bottom-color: var(--accent); }
-  .tabs .n { font-weight: 500; color: var(--ink-3); margin-left: 3px; font-size: 13px; }
-  .search { flex: 0 1 220px; min-width: 0; margin: 6px 0; }
-  .search input { width: 100%; font: 15px var(--font-body); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; min-height: 40px; }
-  @media (max-width: 600px) { .search { flex: 1 1 100%; } }
-  .list { list-style: none; margin: 0; padding: 0; }
-  .post { border-bottom: 1px solid var(--line); }
-  .post button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; width: 100%; padding: 14px 4px; cursor: pointer; }
-  .post button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 8px; }
-  .post button:hover .p-title { color: var(--accent-ink); }
-  .p-top { grid-column: 1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; }
-  .who { font-weight: 700; border-radius: 6px; padding: 2px 7px; font-size: 12px; }
-  .who.traveler { background: var(--accent-soft); color: var(--accent-ink); }
-  .who.local { background: #E8F5EC; color: var(--ok); }
-  .p-cat { color: var(--ink-3); font-weight: 600; }
-  .p-title { grid-column: 1; font-weight: 600; font-size: 17px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .p-meta { grid-column: 1; font-size: 14px; color: var(--ink-3); }
-  .p-side { grid-column: 2; grid-row: 1 / span 3; align-self: center; text-align: center; min-width: 56px; }
-  .fit { display: inline-block; font: 800 20px var(--font-head); color: var(--ink); line-height: 1; }
-  .fit small { display: block; font: 500 11px var(--font-body); color: var(--ink-3); margin-top: 3px; }
-  .done-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--ok); background: #E8F5EC; border-radius: 999px; padding: 3px 8px; }
-  .mine-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--ink-2); background: var(--bg-soft); border-radius: 999px; padding: 3px 8px; }
-  .empty, .state { color: var(--ink-3); padding: 32px 4px; text-align: center; }
+  .bd { padding-top: 18px; padding-bottom: 80px; max-width: 1040px; font-size: 15px; }
+  /* 게시판 머리 (MLBPark·펨코 느낌) */
+  .bh { background: #050A34; color: #fff; border-radius: 14px 14px 0 0; padding: 18px 20px 16px; display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+  .bh h1 { font-family: var(--font-head); font-size: clamp(22px, 4vw, 30px); letter-spacing: -.5px; margin: 0; line-height: 1.2; }
+  .bh h1 i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #3C9BFF; margin-left: 4px; vertical-align: 2px; }
+  .bh .sub { color: #AFE9FD; margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+  .bh .stat { font-size: 13px; color: #C9D3F5; white-space: nowrap; }
+  .bh .stat b { color: #fff; font-size: 16px; }
+  .cats { display: flex; gap: 0; overflow-x: auto; background: #092676; border-radius: 0 0 14px 14px; padding: 0 8px; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats button { border: 0; background: none; color: #C9D3F5; font: 600 14px var(--font-body); padding: 11px 12px; min-height: 44px; cursor: pointer; white-space: nowrap; border-bottom: 3px solid transparent; }
+  .cats button[aria-pressed=true] { color: #fff; border-bottom-color: #AFE9FD; }
+  .cats .n { font-weight: 500; opacity: .75; margin-left: 4px; font-size: 12px; }
+  .tool { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 14px 0 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; font: 600 13px var(--font-body); color: var(--ink-3); padding: 0 12px; min-height: 38px; cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed=true] { background: #050A34; color: #fff; }
+  .tool .sp { flex: 1 1 auto; }
+  .search { flex: 0 1 220px; min-width: 0; }
+  .search input { width: 100%; font: 14px var(--font-body); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; min-height: 38px; }
+  .sortsel { width: auto; font: 600 13px var(--font-body); border: 1px solid var(--line); border-radius: 10px; min-height: 38px; padding: 0 8px; background: #fff; color: var(--ink-2); }
+  .write { position: relative; }
+  .write summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: #085CF0; color: #fff; font: 700 14px var(--font-body); border-radius: 10px; padding: 0 14px; min-height: 38px; }
+  .write summary::-webkit-details-marker { display: none; }
+  .write[open] summary { background: #050A34; }
+  .write .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(5,10,52,.14); padding: 6px; min-width: 230px; }
+  .write .menu a { display: block; padding: 10px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .write .menu a small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; }
+  .write .menu a:hover { background: var(--bg-soft); }
+  @media (max-width: 640px) { .search { flex: 1 1 100%; order: 9; } .tool .sp { display: none; } .seg { flex: 1 1 100%; } .seg button { flex: 1 1 0; } .sortsel { flex: 1 1 auto; width: auto; } .write { margin-left: auto; } }
+  .mebar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; margin: 12px 0 0; font-size: 14px; }
+  .mebar .grow { flex: 1 1 auto; color: var(--ink-2); }
+  /* 목록 */
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 2px solid #050A34; }
+  .rows li { border-bottom: 1px solid var(--line); }
+  .row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 50px 80px minmax(0, 1fr) 196px 120px 52px 62px; align-items: center; width: 100%; min-height: 44px; padding: 7px 0; cursor: pointer; font-size: 14px; }
+  .row > span { padding: 0 6px; min-width: 0; }
+  .row:hover { background: #F6F8FD; }
+  .row:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .rows .head .row { cursor: default; background: #F3F5FA; font-weight: 600; color: var(--ink-3); font-size: 13px; min-height: 38px; text-align: center; }
+  .rows .head .row:hover { background: #F3F5FA; }
+  .c-no, .c-date, .c-st, .c-when { text-align: center; color: var(--ink-3); font-size: 13px; }
+  .c-cat { text-align: center; }
+  .cat { display: inline-block; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .cat.meal { color: #D9480F; } .cat.companion { color: #085CF0; } .cat.sport { color: #2B8A3E; } .cat.culture { color: #092676; } .cat.family { color: #C2255C; } .cat.notice { color: #fff; background: #050A34; border-radius: 6px; padding: 1px 8px; }
+  .c-title { display: flex; align-items: center; gap: 6px; }
+  .c-title .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .row:hover .tt { text-decoration: underline; }
+  .grp { flex: none; color: #085CF0; font-weight: 700; font-size: 12px; }
+  .nw { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: #3C9BFF; color: #fff; font: 800 10px Inter, sans-serif; }
+  .tag { flex: none; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+  .tag.fit { background: var(--accent-soft); color: var(--accent-ink); }
+  .tag.sent { background: #E8F5EC; color: var(--ok); }
+  .tag.mine { background: var(--bg-soft); color: var(--ink-2); }
+  .c-who { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+  .c-who .nm { overflow: hidden; text-overflow: ellipsis; }
+  .c-who .age { color: var(--ink-3); font-size: 12px; }
+  .fl { flex: none; width: 21px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); background-size: cover; background-position: center; }
+  .fl.none { background: var(--bg-soft); display: inline-grid; place-items: center; font: 700 8px Inter, sans-serif; color: var(--ink-3); }
+  .kind { flex: none; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 0 4px; }
+  .kind.traveler { color: var(--accent-ink); background: var(--accent-soft); }
+  .kind.local { color: var(--ok); background: #E8F5EC; }
+  .st { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 2px 6px; }
+  .st.open { color: #085CF0; border: 1px solid #9DBBF7; }
+  .st.closed { color: var(--ink-3); background: var(--bg-soft); }
+  .rows .notice .row { background: #F8FAFF; }
+  .rows .notice .tt { font-weight: 700; }
+  .m2 { display: none; }
+  @media (max-width: 720px) {
+    .rows .head { display: none; }
+    .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t s" "m s"; gap: 3px 8px; padding: 10px 4px; }
+    .row > span { padding: 0; }
+    .row .c-no, .row .c-who, .row .c-when, .row .c-date, .row .c-cat { display: none !important; }
+    .c-title { grid-area: t; }
+    .c-st { grid-area: s; align-self: center; }
+    .m2 { display: flex; grid-area: m; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; }
+    .m2 .cat { font-size: 12.5px; }
+    .c-title { display: block; line-height: 1.45; }
+    .c-title .tt { display: inline; white-space: normal; font-size: 15px; }
+    .c-title .grp, .c-title .nw, .c-title .tag { display: inline-grid; margin-left: 5px; vertical-align: 1px; }
+    .c-title .grp, .c-title .tag { display: inline-block; }
+    .m2 .w2 { display: contents; }
+    .m2 .w2 .fl { margin-left: 2px; }
+  }
+  .pager { display: flex; justify-content: center; gap: 4px; margin: 18px 0 0; flex-wrap: wrap; }
+  .pager button { border: 1px solid var(--line); background: #fff; min-width: 36px; min-height: 36px; border-radius: 8px; font: 600 14px var(--font-body); color: var(--ink-2); cursor: pointer; }
+  .pager button[aria-current=page] { background: #050A34; border-color: #050A34; color: #fff; }
+  .pager button:disabled { opacity: .4; cursor: default; }
+  .empty, .state { color: var(--ink-3); padding: 40px 4px; text-align: center; list-style: none; }
   .foot-note { color: var(--ink-3); font-size: 13px; margin-top: 20px; text-align: center; }
-  dialog.dt { border: 0; padding: 0; border-radius: 20px; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
-  dialog.dt::backdrop { background: rgba(17,17,20,.45); }
-  .dt-top { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-  .dt-body { padding: 18px; }
+  /* 글 보기 */
+  dialog.dt { border: 0; padding: 0; border-radius: 18px; width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+  dialog.dt::backdrop { background: rgba(5,10,52,.5); }
+  .dt-top { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .dt-top .c-who { font-size: 14px; }
+  .dt-body { padding: 16px 18px 20px; }
   .dt-body h2 { font-size: 20px; line-height: 1.4; margin: 4px 0 10px; }
-  .dt-body dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 14px; font-size: 15px; }
+  .dt-body .cat { margin-right: 6px; }
+  .dt-body dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 14px; font-size: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
   .dt-body dt { color: var(--ink-3); }
   .dt-body dd { margin: 0; }
+  .dt-body ol { padding-left: 20px; margin: 0 0 12px; line-height: 1.7; }
   .orig { font-size: 14px; color: var(--ink-3); margin: -4px 0 14px; }
   .orig summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; }
   .join label { font-weight: 700; display: block; margin-bottom: 6px; }
   .join textarea { width: 100%; font: 16px var(--font-body); padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; min-height: 96px; }
   .join .hint { font-size: 13px; color: var(--ink-3); margin: 6px 0 12px; }
   .join .btn { width: 100%; }
-  .join .cta { margin: 10px 0 0; }
+  .cta { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+  .cta .btn { flex: 1 1 200px; }
   .rules-mini { font-size: 13px; color: var(--ink-3); background: var(--bg-soft); border-radius: 12px; padding: 10px 12px; margin: 12px 0 0; }
   .msg-ok { background: #E8F5EC; color: var(--ok); border-radius: 12px; padding: 12px; font-weight: 600; margin: 0; }
   .msg-info { background: var(--bg-soft); color: var(--ink-2); border-radius: 12px; padding: 12px; margin: 0; }
@@ -92,8 +154,8 @@
   </div>
 </header>
 <main class="wrap bd" id="main">
-  <h1 data-t="title"></h1>
-  <p class="sub" data-t="sub"></p>
+  <div class="bh"><div><h1><span data-t="title"></span><i aria-hidden="true"></i></h1><p class="sub" data-t="sub"></p></div><span class="stat" id="stat"></span></div>
+  <div class="cats" id="cats" role="toolbar"></div>
   <div id="top"></div>
   <div id="app"><p class="state" data-t="loading"></p></div>
   <p class="foot-note" data-t="foot"></p>
@@ -110,7 +172,14 @@
   'use strict';
   var T = {
     ko: {
-      title: 'LoKo.i 게시판', sub: '부산에서 같이 할 사람을 찾는 여행인과 현지인. 연결은 @lokoi.kr이 확인한 뒤 무료로 해 드려요.',
+      title: '부산 동행·모임 게시판', sub: '여행인과 부산 현지인이 같이 할 사람을 구해요. 서로 "같이 해요"가 되면 @lokoi.kr이 무료로 연결해 드려요.',
+      c_all: '전체', c_meal: '식사', c_companion: '동행', c_sport: '운동·직관', c_culture: '문화·체험', c_family: '가족',
+      h_no: '번호', h_cat: '말머리', h_title: '제목', h_who: '글쓴이', h_when: '언제', h_date: '등록', h_st: '상태',
+      st_open: '모집중', st_closed: '마감', grpT: '일행 {n}', grpL: '최대 {n}', write: '글쓰기',
+      wT: '여행인으로 글쓰기', wTs: '부산에 여행 와요 · 현지인을 찾아요', wL: '현지인으로 글쓰기', wLs: '부산에 살아요 · 여행인을 만나요 (신원 확인)',
+      sortFit: '잘 맞는 순', sortNew: '최신순', notice: '공지', noticeT: '[필독] 이용 방법과 만남 규칙', staff: 'LoKo.i',
+      n1: '신청서를 쓰면 그대로 내 글이 돼요. 이름·사진·연락처는 보이지 않아요.', n2: '마음에 드는 글을 눌러 "같이 해요"를 보내요.', n3: '서로 좋다고 하면 @lokoi.kr이 인스타 단체 DM으로 연결해 드려요. 모두 무료예요.',
+      posts: '모집글 {n}개', prev: '이전', next: '다음', bLocal: '부산', bResident: '부산 거주',
       loading: '불러오는 중…', foot: '이름·사진·연락처는 게시판에 보이지 않아요. 현지인은 모두 신원 확인을 마친 사람이에요.', close: '닫기',
       traveler: '여행인', local: '현지인', all: '전체', mine: '보낸 글', search: '검색 (활동·지역·국가)',
       writeT: '여행인으로 글쓰기', writeL: '현지인으로 글쓰기',
@@ -134,7 +203,14 @@
       people: '{n}명', busan: '부산', from_x: '{c} 출신', hideAsk: '내 글을 게시판에서 내릴까요?'
     },
     en: {
-      title: 'LoKo.i board', sub: 'Travelers and Busan locals looking for someone to do things with. @lokoi.kr checks and connects you, for free.',
+      title: 'Busan buddy board', sub: 'Travelers and Busan locals looking for people to do things with. When both say "Let’s go", @lokoi.kr connects you, for free.',
+      c_all: 'All', c_meal: 'Meal', c_companion: 'Explore', c_sport: 'Sports', c_culture: 'Culture', c_family: 'Family',
+      h_no: 'No.', h_cat: 'Type', h_title: 'Title', h_who: 'Posted by', h_when: 'When', h_date: 'Posted', h_st: 'Status',
+      st_open: 'Open', st_closed: 'Closed', grpT: 'party {n}', grpL: 'max {n}', write: 'Write',
+      wT: 'Post as a traveler', wTs: 'Visiting Busan · looking for a local', wL: 'Post as a Busan local', wLs: 'Living in Busan · meet travelers (ID check)',
+      sortFit: 'Best match', sortNew: 'Newest', notice: 'Notice', noticeT: '[Read first] How it works & meet-up rules', staff: 'LoKo.i',
+      n1: 'Your sign-up form becomes your post. Your name, photo and contact are never shown.', n2: 'Open a post you like and send "Let’s go".', n3: 'If you both say yes, @lokoi.kr connects you in an Instagram group DM. Always free.',
+      posts: '{n} posts', prev: 'Prev', next: 'Next', bLocal: 'Busan', bResident: 'lives in Busan',
       loading: 'Loading…', foot: 'Names, photos and contacts never appear here. Every local has passed an ID check.', close: 'Close',
       traveler: 'Traveler', local: 'Local', all: 'All', mine: 'Sent', search: 'Search (activity, area, country)',
       writeT: 'Post as a traveler', writeL: 'Post as a Busan local',
@@ -158,7 +234,14 @@
       people: '{n} ppl', busan: 'Busan', from_x: 'from {c}', hideAsk: 'Hide your post from the board?'
     },
     zh: {
-      title: 'LoKo.i 留言板', sub: '想在釜山找人一起玩的旅人與在地人。由 @lokoi.kr 確認後免費幫你們牽線。',
+      title: '釜山揪團留言板', sub: '旅人和釜山在地人在這裡找一起玩的夥伴。雙方都按「一起去」後，@lokoi.kr 會免費幫你們牽線。',
+      c_all: '全部', c_meal: '吃飯', c_companion: '同行', c_sport: '運動·看球', c_culture: '文化體驗', c_family: '親子',
+      h_no: '編號', h_cat: '分類', h_title: '標題', h_who: '發文者', h_when: '時間', h_date: '發文', h_st: '狀態',
+      st_open: '徵求中', st_closed: '已截止', grpT: '同行 {n}', grpL: '最多 {n}', write: '發文',
+      wT: '以旅人身分發文', wTs: '來釜山旅行 · 想找在地人', wL: '以釜山在地人身分發文', wLs: '住在釜山 · 認識旅人（需身分確認）',
+      sortFit: '最契合', sortNew: '最新', notice: '公告', noticeT: '[必讀] 使用方式與見面規則', staff: 'LoKo.i',
+      n1: '填寫報名表就是你的貼文。名字、照片、聯絡方式都不會顯示。', n2: '點開喜歡的貼文，送出「一起去」。', n3: '雙方都同意後，@lokoi.kr 會用 Instagram 群組私訊幫你們牽線。完全免費。',
+      posts: '{n} 篇', prev: '上一頁', next: '下一頁', bLocal: '釜山', bResident: '住在釜山',
       loading: '載入中…', foot: '名字、照片和聯絡方式不會出現在這裡。所有在地人都通過了身分確認。', close: '關閉',
       traveler: '旅人', local: '在地人', all: '全部', mine: '已送出', search: '搜尋（活動、地區、國家）',
       writeT: '以旅人身分發文', writeL: '以釜山在地人身分發文',
@@ -198,7 +281,7 @@
       'Once to try': '한 번 해 보기', '1-2 a month': '한 달 1~2번', 'Most weeks': '거의 매주',
       'Taiwan': '대만', 'Hong Kong': '홍콩', 'Japan': '일본', 'USA': '미국', 'Singapore': '싱가포르', 'UK': '영국', 'Germany': '독일', 'China': '중국',
       'Australia': '호주', 'Canada': '캐나다', 'France': '프랑스', 'Malaysia': '말레이시아', 'Thailand': '태국', 'Vietnam': '베트남', 'Philippines': '필리핀', 'Indonesia': '인도네시아',
-      'Korea': '한국', 'South Korea': '한국'
+      'Korea': '한국', 'South Korea': '한국', 'United States': '미국', 'United Kingdom': '영국', 'New Zealand': '뉴질랜드', 'India': '인도', 'Mongolia': '몽골', 'Spain': '스페인', 'Italy': '이탈리아', 'Netherlands': '네덜란드', 'Mexico': '멕시코', 'Macau': '마카오'
     },
     zh: {
       'Walks & nature': '散步與自然', 'Sports': '運動', 'Games': '看比賽', 'Food & markets': '美食與市場', 'Culture & art': '文化與藝術', 'By the sea': '海邊活動',
@@ -213,14 +296,14 @@
       'Born here': '土生土長', '10+ years': '10 年以上', '3-10 years': '3–10 年', 'Under 3 years': '未滿 3 年',
       'Once to try': '先試一次', '1-2 a month': '每月 1–2 次', 'Most weeks': '幾乎每週',
       'Taiwan': '台灣', 'Hong Kong': '香港', 'Japan': '日本', 'USA': '美國', 'Singapore': '新加坡', 'UK': '英國', 'Germany': '德國', 'China': '中國',
-      'Korea': '韓國', 'South Korea': '韓國', 'Malaysia': '馬來西亞', 'Thailand': '泰國', 'Vietnam': '越南'
+      'Korea': '韓國', 'South Korea': '韓國', 'Malaysia': '馬來西亞', 'Thailand': '泰國', 'Vietnam': '越南', 'Australia': '澳洲', 'Canada': '加拿大', 'France': '法國', 'Philippines': '菲律賓', 'Indonesia': '印尼', 'United States': '美國', 'United Kingdom': '英國', 'Macau': '澳門'
     }
   };
   var DAYS = { ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], zh: ['日', '一', '二', '三', '四', '五', '六'] };
 
   var qs = new URLSearchParams(location.search), demo = qs.get('demo') === '1', cfg = window.LOKOI_CONFIG || {};
   var app = document.getElementById('app'), top = document.getElementById('top'), dlg = document.getElementById('dt'), sel = document.getElementById('lang');
-  var lang = 'en', token = '', data = null, state = { tab: 'all', q: '' };
+  var lang = 'en', token = '', data = null, state = { tab: 'all', q: '', cat: 'all', sort: 'fit', page: 1 };
 
   function store(k, v) { try { if (v == null) return localStorage.getItem(k); if (v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   // 개인 링크(?t=)는 이 기기에 기억하고 주소창에서는 지움
@@ -257,13 +340,6 @@
     if (lang === 'zh') return (+m[2]) + '/' + (+m[3]) + '（' + day + '）';
     return day + ' ' + (+m[2]) + '/' + (+m[3]);
   }
-  // 여행인 · 대만 / 현지인 · 부산 (대만 출신)
-  function whoLabel(p) {
-    if (p.type === 'traveler') return t('traveler') + ' · ' + v(p.country || '?');
-    var s = t('local') + ' · ' + t('busan');
-    if (/foreign/i.test(p.resident_type || '') && p.nationality) s += ' (' + t('from_x', { c: v(p.nationality) }) + ')';
-    return s;
-  }
   function title(p) {
     if (p.note) return p.note;
     var a = vl(p.activities, lang === 'en' ? ' & ' : '·');
@@ -289,19 +365,80 @@
   }
   function fail(k) { top.textContent = ''; app.textContent = ''; app.appendChild(el('p', 'state', t(k))); }
 
+  // 말머리: 활동 → 분류 (글마다 첫 활동이 대표 말머리, 탭은 활동 하나라도 맞으면 보임)
+  var CATS = [
+    ['meal', ['Food & markets']],
+    ['companion', ['Walks & nature', 'By the sea', 'Views & old town']],
+    ['sport', ['Sports', 'Games']],
+    ['culture', ['Culture & art', 'Learn & daily life']],
+    ['family', ['Kids & family']]
+  ];
+  function catsOf(p) { var a = list(p.activities); return CATS.filter(function (c) { return c[1].some(function (x) { return a.indexOf(x) !== -1; }); }).map(function (c) { return c[0]; }); }
+  function mainCat(p) {
+    var a = list(p.activities);
+    for (var i = 0; i < a.length; i++) for (var j = 0; j < CATS.length; j++) if (CATS[j][1].indexOf(a[i]) !== -1) return CATS[j][0];
+    return 'companion';
+  }
+  // 국가(자유 입력) → 국기 코드
+  var ISO = {
+    'taiwan': 'tw', 'roc': 'tw', '대만': 'tw', '台灣': 'tw', '台湾': 'tw', 'hong kong': 'hk', 'hongkong': 'hk', '홍콩': 'hk', '香港': 'hk', 'macau': 'mo', 'macao': 'mo', '澳門': 'mo',
+    'japan': 'jp', '일본': 'jp', '日本': 'jp', 'china': 'cn', '중국': 'cn', '中國': 'cn', '中国': 'cn', 'korea': 'kr', 'south korea': 'kr', 'republic of korea': 'kr', '한국': 'kr', '대한민국': 'kr', '韓國': 'kr',
+    'usa': 'us', 'us': 'us', 'u.s.': 'us', 'u.s.a.': 'us', 'united states': 'us', 'united states of america': 'us', 'america': 'us', '미국': 'us', '美國': 'us',
+    'uk': 'gb', 'u.k.': 'gb', 'united kingdom': 'gb', 'england': 'gb', 'great britain': 'gb', 'scotland': 'gb', '영국': 'gb', '英國': 'gb',
+    'canada': 'ca', '캐나다': 'ca', 'australia': 'au', '호주': 'au', 'new zealand': 'nz', '뉴질랜드': 'nz', 'singapore': 'sg', '싱가포르': 'sg', '新加坡': 'sg',
+    'malaysia': 'my', '말레이시아': 'my', 'thailand': 'th', '태국': 'th', 'vietnam': 'vn', 'viet nam': 'vn', '베트남': 'vn', 'philippines': 'ph', '필리핀': 'ph',
+    'indonesia': 'id', '인도네시아': 'id', 'india': 'in', '인도': 'in', 'mongolia': 'mn', '몽골': 'mn', 'germany': 'de', '독일': 'de', 'france': 'fr', '프랑스': 'fr',
+    'spain': 'es', '스페인': 'es', 'italy': 'it', '이탈리아': 'it', 'netherlands': 'nl', '네덜란드': 'nl', 'sweden': 'se', 'norway': 'no', 'denmark': 'dk', 'finland': 'fi',
+    'switzerland': 'ch', 'austria': 'at', 'belgium': 'be', 'ireland': 'ie', 'poland': 'pl', 'portugal': 'pt', 'russia': 'ru', '러시아': 'ru', 'mexico': 'mx', '멕시코': 'mx',
+    'brazil': 'br', '브라질': 'br', 'argentina': 'ar', 'chile': 'cl', 'turkey': 'tr', 'türkiye': 'tr', 'uae': 'ae', 'israel': 'il', 'south africa': 'za', 'egypt': 'eg'
+  };
+  function iso(c) { c = String(c || '').trim().toLowerCase(); return ISO[c] || (/^[a-z]{2}$/.test(c) ? c : ''); }
+  function flag(c) {
+    var code = iso(c), f = el('span', code ? 'fl fi fi-' + code : 'fl none', code ? null : '?');
+    f.setAttribute('aria-hidden', 'true'); return f;
+  }
+  // 글쓴이: [국기] 대만 · 여행 · 25-34
+  function whoNode(p, withAge, cls) {
+    var w = el('span', cls || 'c-who'), local = p.type === 'local', foreign = local && /foreign/i.test(p.resident_type || '') && p.nationality;
+    w.appendChild(flag(local ? (foreign ? p.nationality : 'kr') : p.country));
+    w.appendChild(el('span', 'nm', local ? (foreign ? v(p.nationality) : t('bLocal')) : v(p.country || '?')));
+    w.appendChild(el('span', 'kind ' + p.type, t(p.type)));
+    if (withAge && p.age_range) w.appendChild(el('span', 'age', p.age_range));
+    return w;
+  }
+  function whenText(p) {
+    if (p.type === 'traveler') return [fmtDate(p.preferred_date || p.arrive), v(list(p.time_slots)[0])].filter(Boolean).join(' ');
+    return v(list(p.availability)[0]);
+  }
+  function postedText(p) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(p.posted || ''); if (!m) return '';
+    return p.posted === todayStr() ? t('today') : m[2] + '.' + m[3];
+  }
+  function closedOf(p) { return p.type === 'traveler' && (p.leave || p.preferred_date) && (p.leave || p.preferred_date) < todayStr(); }
+  function catNode(c) { return el('span', 'cat ' + c, t('c_' + c)); }
+
   function writeButtons(box) {
     var c = el('div', 'cta');
     var a = el('a', 'btn btn-primary', t('writeT')); a.href = 'apply.html?lang=' + lang;
     var b = el('a', 'btn btn-line', t('writeL')); b.href = 'local.html?lang=' + lang;
     c.appendChild(a); c.appendChild(b); box.appendChild(c);
   }
+  function writeMenu() {
+    var d = el('details', 'write'), s = el('summary', null, '✎ ' + t('write')), m = el('div', 'menu');
+    [['apply.html', 'wT', 'wTs'], ['local.html', 'wL', 'wLs']].forEach(function (x) {
+      var a = el('a', null, t(x[1])); a.href = x[0] + '?lang=' + lang; a.appendChild(el('small', null, t(x[2]))); m.appendChild(a);
+    });
+    d.appendChild(s); d.appendChild(m);
+    document.addEventListener('click', function (e) { if (!d.contains(e.target)) d.open = false; });
+    return d;
+  }
 
   function renderTop() {
     top.textContent = '';
-    if (demo) top.appendChild(el('p', 'msg-info', t('demo'))), top.lastChild.style.marginBottom = '12px';
+    if (demo) { var dm = el('p', 'msg-info', t('demo')); dm.style.marginTop = '12px'; top.appendChild(dm); }
     if (data.bad_token) top.appendChild(el('p', 'msg-err', t('badToken')));
     var me = data.me;
-    if (!me) { writeButtons(top); return; }
+    if (!me) return;
     var bar = el('div', 'mebar');
     bar.appendChild(el('b', null, t('meHello', { n: me.name, w: t(me.type) })));
     var info = !me.verified ? t('meUnverified') : me.public ? t('mePublic') : t('mePrivate');
@@ -319,59 +456,136 @@
     top.appendChild(bar);
   }
 
+  var PER = 15;
   function render() {
     renderTop();
-    app.textContent = '';
     var posts = data.posts || [];
-    var bar = el('div', 'bar'), tabs = el('div', 'tabs');
-    var defs = [['all', posts.length], ['traveler', posts.filter(function (p) { return p.type === 'traveler'; }).length], ['local', posts.filter(function (p) { return p.type === 'local'; }).length]];
-    if (data.me) defs.push(['mine', posts.filter(sent).length]);
-    defs.forEach(function (x) {
-      var b = el('button', null, t(x[0])); b.type = 'button'; b.setAttribute('aria-pressed', String(state.tab === x[0]));
-      b.appendChild(el('span', 'n', String(x[1])));
-      b.addEventListener('click', function () { state.tab = x[0]; render(); });
-      tabs.appendChild(b);
+    // 번호: 오래된 글이 1번
+    posts.slice().sort(function (a, b) { return a.posted < b.posted ? -1 : a.posted > b.posted ? 1 : 0; }).forEach(function (p, i) { p._no = i + 1; });
+    document.getElementById('stat').innerHTML = '';
+    document.getElementById('stat').appendChild(el('b', null, t('posts', { n: posts.length })));
+    // 말머리 탭
+    var cats = document.getElementById('cats'); cats.textContent = '';
+    ['all'].concat(CATS.map(function (c) { return c[0]; })).forEach(function (c) {
+      var n = c === 'all' ? posts.length : posts.filter(function (p) { return catsOf(p).indexOf(c) !== -1; }).length;
+      var b = el('button', null, t('c_' + c)); b.type = 'button'; b.setAttribute('aria-pressed', String(state.cat === c));
+      b.appendChild(el('span', 'n', String(n)));
+      b.addEventListener('click', function () { state.cat = c; state.page = 1; render(); });
+      cats.appendChild(b);
     });
+    app.textContent = '';
+    // 도구줄: 여행인/현지인/보낸 글 · 정렬 · 검색 · 글쓰기
+    var tool = el('div', 'tool'), seg = el('div', 'seg');
+    var defs = ['all', 'traveler', 'local']; if (data.me) defs.push('mine');
+    defs.forEach(function (k) {
+      var b = el('button', null, t(k)); b.type = 'button'; b.setAttribute('aria-pressed', String(state.tab === k));
+      b.addEventListener('click', function () { state.tab = k; state.page = 1; render(); });
+      seg.appendChild(b);
+    });
+    tool.appendChild(seg);
+    if (data.me) {
+      var so = el('select', 'sortsel'); so.setAttribute('aria-label', t('sortFit') + ' / ' + t('sortNew'));
+      [['fit', 'sortFit'], ['new', 'sortNew']].forEach(function (x) { var o = el('option', null, t(x[1])); o.value = x[0]; so.appendChild(o); });
+      so.value = state.sort; so.addEventListener('change', function () { state.sort = so.value; state.page = 1; drawList(); });
+      tool.appendChild(so);
+    }
+    tool.appendChild(el('span', 'sp'));
     var sw = el('div', 'search'), si = el('input'); si.type = 'search'; si.placeholder = t('search'); si.setAttribute('aria-label', t('search')); si.value = state.q;
-    si.addEventListener('input', function () { state.q = si.value.trim(); drawList(ul); });
-    sw.appendChild(si); bar.appendChild(tabs); bar.appendChild(sw); app.appendChild(bar);
-    var ul = el('ul', 'list'); app.appendChild(ul); drawList(ul);
+    si.addEventListener('input', function () { state.q = si.value.trim(); state.page = 1; drawList(); });
+    sw.appendChild(si); tool.appendChild(sw); tool.appendChild(writeMenu());
+    app.appendChild(tool);
+    app.appendChild(el('ul', 'rows')); app.appendChild(el('div', 'pager'));
+    drawList();
   }
 
-  function drawList(ul) {
-    ul.textContent = '';
+  function headRow() {
+    var li = el('li', 'head'), r = el('div', 'row'); li.setAttribute('aria-hidden', 'true');
+    ['h_no', 'h_cat', 'h_title', 'h_who', 'h_when', 'h_date', 'h_st'].forEach(function (k) { r.appendChild(el('span', null, t(k))); });
+    li.appendChild(r); return li;
+  }
+  function noticeRow() {
+    var li = el('li', 'notice'), b = el('button', 'row'); b.type = 'button';
+    b.appendChild(el('span', 'c-no', ''));
+    var cc = el('span', 'c-cat'); cc.appendChild(el('span', 'cat notice', t('notice'))); b.appendChild(cc);
+    var ct = el('span', 'c-title'); ct.appendChild(el('span', 'tt', t('noticeT'))); b.appendChild(ct);
+    var m2 = el('span', 'm2'); m2.appendChild(el('span', 'cat notice', t('notice'))); m2.appendChild(document.createTextNode(t('staff'))); b.appendChild(m2);
+    var cw = el('span', 'c-who'); cw.appendChild(el('span', 'nm', t('staff'))); b.appendChild(cw);
+    b.appendChild(el('span', 'c-when', '')); b.appendChild(el('span', 'c-date', '')); b.appendChild(el('span', 'c-st', ''));
+    b.addEventListener('click', openNotice);
+    li.appendChild(b); return li;
+  }
+
+  function drawList() {
+    var ul = app.querySelector('.rows'), pg = app.querySelector('.pager');
+    ul.textContent = ''; pg.textContent = '';
+    ul.appendChild(headRow()); ul.appendChild(noticeRow());
     var q = state.q.toLowerCase();
     var rows = (data.posts || []).filter(function (p) {
+      if (state.cat !== 'all' && catsOf(p).indexOf(state.cat) === -1) return false;
       if (state.tab === 'traveler' || state.tab === 'local') { if (p.type !== state.tab) return false; }
       if (state.tab === 'mine' && !sent(p)) return false;
       if (!q) return true;
       return [p.note, p.note_src, p.country, v(p.country), p.nationality, v(p.nationality), p.activities, vl(p.activities), p.areas, vl(p.areas), p.stay_area, vl(p.stay_area)].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-    // 내 링크가 있으면 상대편 글 중 잘 맞는 글을 위로
-    if (data.me) rows = rows.slice().sort(function (a, b) { var fa = fitOf(a), fb = fitOf(b); return (typeof fb === 'number' ? fb : -1) - (typeof fa === 'number' ? fa : -1); });
+    rows = rows.slice().sort(function (a, b) { return (b._no || 0) - (a._no || 0); });
+    // 내 링크가 있고 '잘 맞는 순'이면 상대편 글 중 잘 맞는 글을 위로
+    if (data.me && state.sort === 'fit') rows.sort(function (a, b) { var fa = fitOf(a), fb = fitOf(b); return (typeof fb === 'number' ? fb : -1) - (typeof fa === 'number' ? fa : -1); });
     if (!rows.length) { ul.appendChild(el('li', 'empty', state.q ? t('noHit') : state.tab === 'mine' ? t('noneMine') : t('none'))); return; }
-    rows.forEach(function (p) {
-      var li = el('li', 'post'), b = el('button'); b.type = 'button';
-      var tp = el('span', 'p-top'); tp.appendChild(el('span', 'who ' + p.type, whoLabel(p)));
-      if (p.age_range) tp.appendChild(el('span', 'p-cat', p.age_range));
-      tp.appendChild(el('span', 'p-cat', vl(p.activities, ' · ')));
-      b.appendChild(tp);
-      b.appendChild(el('span', 'p-title', title(p)));
-      b.appendChild(el('span', 'p-meta', meta(p).filter(Boolean).join(' · ')));
-      var side = el('span', 'p-side'), f = fitOf(p);
-      if (isMine(p)) side.appendChild(el('span', 'mine-tag', t('myPost')));
-      else if (sent(p)) side.appendChild(el('span', 'done-tag', t('applied')));
-      else if (typeof f === 'number') { var fs = el('span', 'fit', String(f)); fs.appendChild(el('small', null, t('fit'))); side.appendChild(fs); }
-      b.appendChild(side);
+    var pages = Math.ceil(rows.length / PER); if (state.page > pages) state.page = pages;
+    rows.slice((state.page - 1) * PER, state.page * PER).forEach(function (p) {
+      var li = el('li'), b = el('button', 'row'); b.type = 'button';
+      var c = mainCat(p), f = fitOf(p), closed = closedOf(p);
+      b.appendChild(el('span', 'c-no', String(p._no || '')));
+      var cc = el('span', 'c-cat'); cc.appendChild(catNode(c)); b.appendChild(cc);
+      var ct = el('span', 'c-title');
+      ct.appendChild(el('span', 'tt', title(p)));
+      var g = p.type === 'traveler' ? p.group_size : p.max_group;
+      if (g) ct.appendChild(el('span', 'grp', '[' + t(p.type === 'traveler' ? 'grpT' : 'grpL', { n: g }) + ']'));
+      if (p.posted === todayStr()) ct.appendChild(el('span', 'nw', 'N'));
+      if (isMine(p)) ct.appendChild(el('span', 'tag mine', t('myPost')));
+      else if (sent(p)) ct.appendChild(el('span', 'tag sent', t('applied')));
+      else if (typeof f === 'number') ct.appendChild(el('span', 'tag fit', t('fit') + ' ' + f));
+      b.appendChild(ct);
+      // 휴대폰 둘째 줄
+      var m2 = el('span', 'm2'); m2.appendChild(catNode(c));
+      m2.appendChild(el('span', null, '·')); m2.appendChild(whoNode(p, false, 'w2'));
+      var wt = whenText(p); if (wt) m2.appendChild(document.createTextNode('· ' + wt));
+      b.appendChild(m2);
+      b.appendChild(whoNode(p, true));
+      b.appendChild(el('span', 'c-when', whenText(p)));
+      b.appendChild(el('span', 'c-date', postedText(p)));
+      var cs = el('span', 'c-st'); cs.appendChild(el('span', 'st ' + (closed ? 'closed' : 'open'), t(closed ? 'st_closed' : 'st_open'))); b.appendChild(cs);
       b.addEventListener('click', function () { open(p); });
       li.appendChild(b); ul.appendChild(li);
     });
+    if (pages > 1) {
+      var mk = function (label, n, dis, cur) {
+        var x = el('button', null, label); x.type = 'button'; x.disabled = !!dis; if (cur) x.setAttribute('aria-current', 'page');
+        x.addEventListener('click', function () { state.page = n; drawList(); app.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        pg.appendChild(x);
+      };
+      mk('‹ ' + t('prev'), state.page - 1, state.page === 1);
+      for (var i = 1; i <= pages; i++) mk(String(i), i, false, i === state.page);
+      mk(t('next') + ' ›', state.page + 1, state.page === pages);
+    }
+  }
+
+  function openNotice() {
+    var who = document.getElementById('dtWho'); who.textContent = ''; who.appendChild(el('span', 'cat notice', t('notice')));
+    var body = document.getElementById('dtBody'); body.textContent = '';
+    var h = el('h2', null, t('noticeT')); h.id = 'dtTitle'; body.appendChild(h);
+    var ol = el('ol'); ['n1', 'n2', 'n3'].forEach(function (k) { ol.appendChild(el('li', null, t(k))); }); body.appendChild(ol);
+    body.appendChild(el('p', 'rules-mini', t('rules')));
+    writeButtons(body);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
 
   function open(p) {
-    var who = document.getElementById('dtWho'); who.textContent = ''; who.appendChild(el('span', 'who ' + p.type, whoLabel(p)));
+    var who = document.getElementById('dtWho'); who.textContent = ''; who.appendChild(whoNode(p, true));
     var body = document.getElementById('dtBody'); body.textContent = '';
-    var h = el('h2', null, title(p)); h.id = 'dtTitle'; body.appendChild(h);
+    var h = el('h2'); h.id = 'dtTitle';
+    catsOf(p).forEach(function (c) { h.appendChild(catNode(c)); });
+    h.appendChild(el('span', null, title(p))); body.appendChild(h);
     if (p.note && p.note_src && p.note !== p.note_src) {
       var o = el('details', 'orig'); o.appendChild(el('summary', null, t('autoTr') + ' ' + t('orig'))); o.appendChild(el('p', null, p.note_src)); body.appendChild(o);
     }
@@ -380,7 +594,7 @@
          [t('when'), fmtDate(p.preferred_date)], [t('stay'), p.arrive && p.leave ? fmtDate(p.arrive) + ' – ' + fmtDate(p.leave) : ''],
          [t('time'), vl(p.time_slots)], [t('area'), vl(p.areas || p.stay_area)], [t('acts'), vl(p.activities)],
          [t('lang'), vl(p.languages)], [t('kor'), v(p.korean_level)], [t('visit'), v(p.first_visit)]]
-      : [[t('age'), p.age_range], [t('years'), v(p.busan_years)], [t('avail'), vl(p.availability)], [t('freq'), v(p.frequency)],
+      : [[t('from'), /foreign/i.test(p.resident_type || '') && p.nationality ? v(p.nationality) + ' · ' + t('bResident') : t('busan')], [t('age'), p.age_range], [t('years'), v(p.busan_years)], [t('avail'), vl(p.availability)], [t('freq'), v(p.frequency)],
          [t('area'), vl(p.areas)], [t('acts'), vl(p.activities)], [t('lang'), vl(p.languages)], [t('level'), v(p.language_level)],
          [t('maxg'), p.max_group ? t('people', { n: p.max_group }) : '']];
     rows.forEach(function (r) { if (!r[1]) return; dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
@@ -430,16 +644,30 @@
   function DEMO() {
     var d = function (n) { return todayStr(n); }, as = qs.get('as');
     var ko = lang === 'ko';
+    var X = function (k, e) { return ko ? k : e; };
     var posts = [
-      { id: 'T1', type: 'traveler', posted: d(0), country: 'Taiwan', age_range: '25-34', travelling_with: 'Friends', group_size: '2', first_visit: 'First time in Busan', arrive: d(2), leave: d(6), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Food & markets, Views & old town', languages: 'Chinese, English', korean_level: 'A little', note: ko ? '현지인이 가는 돼지국밥집에 가 보고 싶어요. 국제시장도 구경하고 싶어요!' : 'I want to try a pork soup place locals go to, and walk around Gukje Market!', note_src: '想去在地人常去的豬肉湯飯店，也想逛國際市場！' },
-      { id: 'L1', type: 'local', posted: d(-1), resident_type: 'Korean', age_range: '25-29', busan_years: 'Born here', areas: 'Nampo / Jung-gu, Yeongdo', activities: 'Food & markets, Views & old town', availability: 'Weekend, Weekday evening', frequency: '1-2 a month', languages: 'Chinese, English', language_level: 'Conversational', max_group: '4', note: ko ? '남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요.' : 'Born in Nampo. Let’s eat in the market alleys and walk by the sea in Yeongdo.', note_src: '남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요.' },
-      { id: 'T2', type: 'traveler', posted: d(-1), country: 'Korea', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(3), preferred_date: d(2), time_slots: 'Evening', areas: 'Seomyeon / Jeonpo', activities: 'Sports, Games', languages: 'Korean, English', korean_level: '', note: ko ? '서울에서 혼자 왔어요. 사직구장 직관 같이 하실 분!' : 'Came alone from Seoul. Anyone for a game at Sajik stadium?', note_src: '서울에서 혼자 왔어요. 사직구장 직관 같이 하실 분!' },
-      { id: 'L4', type: 'local', posted: d(-2), resident_type: 'Foreign resident', nationality: 'Taiwan', age_range: '25-29', busan_years: '3-10 years', areas: 'Gwangalli / Suyeong', activities: 'Walks & nature, By the sea', availability: 'Weekend', frequency: 'Most weeks', languages: 'Chinese, English, Korean', language_level: 'Fluent', max_group: '4', note: '', note_src: '' },
-      { id: 'T3', type: 'traveler', posted: d(-3), country: 'Hong Kong', age_range: '35-44', travelling_with: 'Family with kids', group_size: '4', kids_ages: '6, 9', arrive: d(8), leave: d(12), preferred_date: d(9), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Kids & family, By the sea', languages: 'Chinese, English', korean_level: 'None', note: '', note_src: '' }
+      { id: 'T1', type: 'traveler', posted: d(0), country: 'Taiwan', age_range: '25-34', travelling_with: 'Friends', group_size: '2', first_visit: 'First time in Busan', arrive: d(2), leave: d(6), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Food & markets, Views & old town', languages: 'Chinese, English', korean_level: 'A little', note: X('현지인이 가는 돼지국밥집 같이 가실 분! 국제시장도 구경해요', 'Pork soup where locals go, then Gukje Market. Anyone?'), note_src: '想去在地人常去的豬肉湯飯店，也想逛國際市場！' },
+      { id: 'T4', type: 'traveler', posted: d(0), country: 'Japan', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(4), preferred_date: d(2), time_slots: 'Evening', areas: 'Seomyeon / Jeonpo', activities: 'Sports, Food & markets', languages: 'Japanese, English', korean_level: 'A little', note: X('사직 야구 직관하고 치맥 하실 분 구해요 ⚾', 'Lotte Giants game at Sajik, then chicken. Who’s in? ⚾'), note_src: '社稷球場で野球観戦したいです！' },
+      { id: 'L1', type: 'local', posted: d(-1), resident_type: 'Korean', age_range: '25-29', busan_years: 'Born here', areas: 'Nampo / Jung-gu, Yeongdo', activities: 'Food & markets, Views & old town', availability: 'Weekend, Weekday evening', frequency: '1-2 a month', languages: 'Chinese, English', language_level: 'Conversational', max_group: '4', note: X('남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요', 'Born in Nampo. Market alley food and a sea walk in Yeongdo.'), note_src: '남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요.' },
+      { id: 'T2', type: 'traveler', posted: d(-1), country: 'Korea', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(3), preferred_date: d(2), time_slots: 'Afternoon', areas: 'Haeundae / Centum', activities: 'By the sea, Walks & nature', languages: 'Korean, English', note: X('서울에서 혼자 왔어요. 해운대 블루라인파크 걸으실 분', 'Solo from Seoul. Anyone for the Blueline Park walk?'), note_src: '서울에서 혼자 왔어요. 해운대 블루라인파크 걸으실 분' },
+      { id: 'T5', type: 'traveler', posted: d(-1), country: 'USA', age_range: '18-24', travelling_with: 'Friends', group_size: '3', arrive: d(3), leave: d(7), preferred_date: d(4), time_slots: 'Afternoon', areas: 'Gwangalli / Suyeong', activities: 'Learn & daily life, Food & markets', languages: 'English', korean_level: 'None', note: X('시장에서 장 보고 한식 요리 같이 배워 보고 싶어요', 'We want to shop at a market and learn to cook Korean food'), note_src: 'We want to shop at a market and learn to cook Korean food' },
+      { id: 'L4', type: 'local', posted: d(-2), resident_type: 'Foreign resident', nationality: 'Taiwan', age_range: '25-29', busan_years: '3-10 years', areas: 'Gwangalli / Suyeong', activities: 'Walks & nature, By the sea', availability: 'Weekend', frequency: 'Most weeks', languages: 'Chinese, English, Korean', language_level: 'Fluent', max_group: '4', note: X('광안리 살아요. 주말 아침 바닷가 산책 같이 해요', 'I live in Gwangalli. Weekend morning beach walks?'), note_src: '我住在廣安里，週末早上一起去海邊散步吧' },
+      { id: 'T6', type: 'traveler', posted: d(-2), country: 'Singapore', age_range: '25-34', travelling_with: 'Partner', group_size: '2', arrive: d(4), leave: d(8), preferred_date: d(5), time_slots: 'Morning', areas: 'Yeongdo', activities: 'Culture & art, Views & old town', languages: 'English, Chinese', korean_level: 'None', note: X('흰여울마을이랑 영도 카페 골목 같이 걸어요', 'Huinnyeoul village and Yeongdo café alleys together?'), note_src: '' },
+      { id: 'L2', type: 'local', posted: d(-3), resident_type: 'Korean', age_range: '30-34', busan_years: '10+ years', areas: 'Seomyeon / Jeonpo', activities: 'Sports, Games', availability: 'Weekday evening, Weekend', frequency: 'Most weeks', languages: 'English, Japanese', language_level: 'Conversational', max_group: '3', note: X('롯데 자이언츠 팬이에요. 사직 직관 같이 가요', 'Lotte Giants fan. Come to Sajik with me!'), note_src: '' },
+      { id: 'T3', type: 'traveler', posted: d(-3), country: 'Hong Kong', age_range: '35-44', travelling_with: 'Family with kids', group_size: '4', kids_ages: '6, 9', arrive: d(8), leave: d(12), preferred_date: d(9), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Kids & family, By the sea', languages: 'Chinese, English', korean_level: 'None', note: '', note_src: '' },
+      { id: 'T7', type: 'traveler', posted: d(-4), country: 'Thailand', age_range: '25-34', travelling_with: 'Friends', group_size: '2', arrive: d(2), leave: d(5), preferred_date: d(3), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'Food & markets', languages: 'English', korean_level: 'None', note: X('민락 회센터에서 회 먹는 법 알려 주실 분 🐟', 'Show us how to order raw fish at Millak market? 🐟'), note_src: '' },
+      { id: 'L5', type: 'local', posted: d(-5), resident_type: 'Korean', age_range: '35-39', busan_years: 'Born here', areas: 'Haeundae / Centum, Gijang / Songjeong', activities: 'By the sea, Kids & family', availability: 'Weekend', frequency: '1-2 a month', languages: 'English', language_level: 'Basic', max_group: '6', note: X('아이 둘 아빠예요. 송정 바다 놀이 같이 해요', 'Dad of two. Beach time at Songjeong with kids?'), note_src: '' },
+      { id: 'T8', type: 'traveler', posted: d(-5), country: 'Germany', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Anywhere', activities: 'Walks & nature', languages: 'English', korean_level: 'None', note: X('이기대 해안 산책로 같이 걸으실 분', 'Anyone for the Igidae coastal trail?'), note_src: '' },
+      { id: 'T9', type: 'traveler', posted: d(-6), country: 'Vietnam', age_range: '18-24', travelling_with: 'Friends', group_size: '2', arrive: d(5), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Culture & art', languages: 'English, Korean', korean_level: 'Conversational', note: X('감천문화마을 사진 같이 찍어요 📷', 'Photo walk at Gamcheon Culture Village 📷'), note_src: '' },
+      { id: 'L6', type: 'local', posted: d(-7), resident_type: 'Foreign resident', nationality: 'Philippines', age_range: '25-29', busan_years: 'Under 3 years', areas: 'Seomyeon / Jeonpo', activities: 'Learn & daily life, Food & markets', availability: 'Weekend', frequency: '1-2 a month', languages: 'English, Korean', language_level: 'Fluent', max_group: '4', note: X('부산 지하철·교통카드 쓰는 법 알려 드려요', 'I’ll show you Busan’s subway and T-money tips'), note_src: '' },
+      { id: 'T10', type: 'traveler', posted: d(-8), country: 'Australia', age_range: '45-54', travelling_with: 'Partner', group_size: '2', arrive: d(3), leave: d(6), preferred_date: d(4), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Views & old town, Walks & nature', languages: 'English', korean_level: 'None', note: '', note_src: '' },
+      { id: 'T11', type: 'traveler', posted: d(-9), country: 'France', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(2), leave: d(4), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Seomyeon / Jeonpo', activities: 'Culture & art, Food & markets', languages: 'English', korean_level: 'A little', note: X('전포 카페거리랑 작은 전시 같이 보러 가요', 'Jeonpo café street and a small gallery?'), note_src: '' },
+      { id: 'T12', type: 'traveler', posted: d(-10), country: 'Malaysia', age_range: '25-34', travelling_with: 'Friends', group_size: '3', arrive: d(6), leave: d(10), preferred_date: d(7), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'By the sea, Food & markets', languages: 'English, Chinese', korean_level: 'None', note: X('광안대교 야경 보면서 저녁 먹어요', 'Dinner with the Gwangan Bridge view'), note_src: '' }
     ];
     var me = as === 'none' ? null : as === 'traveler'
-      ? { id: 'T1', type: 'traveler', name: 'Mei', public: true, verified: true, applied: [], fit: { L1: 88, L4: 64, T2: 'same', T3: 'same' } }
-      : { id: 'L1', type: 'local', name: '지은', public: true, verified: true, applied: ['T3'], fit: { T1: 86, T2: 71, T3: 52, L4: 'same' } };
+      ? { id: 'T1', type: 'traveler', name: 'Mei', public: true, verified: true, applied: [], fit: { L1: 88, L4: 64, L2: 41, L5: 'fit', L6: 72 } }
+      : { id: 'L1', type: 'local', name: '지은', public: true, verified: true, applied: ['T3'], fit: { T1: 86, T4: 74, T2: 71, T3: 52, T5: 47, T6: 69, T7: 'fit', T8: 38, T9: 63, T10: 44, T11: 58, T12: 'fit' } };
+    if (me) posts.forEach(function (p) { if (p.type === me.type && p.id !== me.id) me.fit[p.id] = 'same'; });
     return { ok: true, lang: lang, posts: posts, me: me };
   }
 

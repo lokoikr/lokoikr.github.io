@@ -22,12 +22,12 @@ function book_() {
 
 // 시트별 열 순서 (여기 없는 항목은 맨 뒤에 자동으로 추가됩니다)
 var COLUMNS = {
-  traveler: ['submitted_at', 'status', 'name', 'country', 'age_range', 'email', 'contact_method', 'contact_id',
+  traveler: ['submitted_at', 'status', 'name', 'nickname', 'country', 'age_range', 'email', 'contact_method', 'contact_id',
     'in_busan', 'first_visit', 'arrive', 'leave', 'travelling_with', 'group_size', 'kids_ages',
     'activities', 'details', 'areas', 'stay_area', 'preferred_date', 'time_slots', 'languages', 'korean_level', 'buddy_pref', 'gender',
     'about_me', 'budget', 'notes', 'photo_id', 'source', 'photo_ok', 'agree_privacy', 'agree_share', 'board_public', 'agree_safety', 'agree_adult',
     'site_lang', 'fill_seconds'],
-  local: ['submitted_at', 'status', 'name', 'name_en', 'age_range', 'resident_type', 'nationality', 'busan_years', 'occupation', 'gender', 'home_district', 'max_group', 'email', 'contact_id', 'instagram',
+  local: ['submitted_at', 'status', 'name', 'nickname', 'name_en', 'age_range', 'resident_type', 'nationality', 'busan_years', 'occupation', 'gender', 'home_district', 'max_group', 'email', 'contact_id', 'instagram',
     'areas', 'activities', 'languages', 'language_level', 'availability', 'frequency', 'buddy_pref', 'fav_spot', 'intro', 'photo_id',
     'board_public', 'board_note', 'source', 'agree_privacy', 'agree_share', 'agree_safety', 'agree_id', 'agree_adult', 'site_lang', 'fill_seconds']
 };
@@ -46,13 +46,15 @@ function doPost(e) {
     if (data.action === 'board_comment_hide') return json_(boardCommentHide_(data));
     if (data.action === 'board_comment_report') return json_(boardCommentReport_(data));
     if (data.action === 'board_comment_admin') return json_(boardCommentAdmin_(data));
+    if (data.action === 'manner_adj') return json_(mannerAdj_(data));
     var type = data.form_type === 'local' ? 'local' : 'traveler';
     if (data.website) return json_({ ok: true }); // 봇 차단용 숨은 칸
 
     data.status = '신규';
     // 서버가 정하는 칸은 보낸 값을 버림 (번역 캐시·개인 링크 조작 방지)
-    Object.keys(data).forEach(function (k) { if (/^(board_token|note_(ko|en|zh)|details_(ko|en))$/.test(k)) delete data[k]; });
+    Object.keys(data).forEach(function (k) { if (/^(board_token|manner_adj|note_(ko|en|zh)|details_(ko|en))$/.test(k)) delete data[k]; });
     data.board_token = newToken_();
+    data.nickname = cleanNick_(data.nickname);
 
     // 사진: 브라우저에서 줄인 JPEG(data URL) → 드라이브 'LoKo.i 신청 사진' 폴더에 저장, 시트엔 파일 ID만
     if (data.photo) {
@@ -217,8 +219,8 @@ function scrubContacts_(text) {
 }
 
 // 순수 함수: 공개 게시판 글 (테스트: tests/board.test.js)
-function boardPosts_(travelers, locals, today) {
-  var M = LokoMatch, T = LokoTrust;
+function boardPosts_(travelers, locals, today, extra) {
+  var M = LokoMatch, T = LokoTrust, mx = mannerCtx_(extra);
   var tr = T.dedupe(M.active(travelers, today, true).filter(function (t) {
     return isPublic_(t) && T.check(t, 'traveler', travelers).level !== 'risk';
   })).keep;
@@ -226,7 +228,7 @@ function boardPosts_(travelers, locals, today) {
     return isPublic_(l) && isVerified_(l) && T.check(l, 'local', locals).level !== 'risk';
   })).keep;
   function post(row, type) {
-    var p = { id: row.id, type: type, posted: String(row.submitted_at || '').slice(0, 10) };
+    var p = { id: row.id, type: type, posted: String(row.submitted_at || '').slice(0, 10), nick: nick_(row), manner: manner_(row, mx) };
     POST_FIELDS[type].forEach(function (f) { if (row[f]) p[f] = row[f]; });
     p.note_src = scrubContacts_(type === 'traveler' ? row.details : row.board_note);
     return p;
@@ -276,20 +278,21 @@ function translateNotes_(posts, lang, rowsById) {
 function board_(params) {
   var lang = BOARD_LANGS[params.lang] ? params.lang : 'en';
   var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-  var travelers = rows_('traveler'), locals = rows_('local');
-  var posts = boardPosts_(travelers, locals, today);
+  var travelers = rows_('traveler'), locals = rows_('local'), applies = rows_('apply'), comments = rows_('comment');
+  var mx = { apply: applies, comments: comments };
+  var posts = boardPosts_(travelers, locals, today, mx);
   var byId = {}; travelers.concat(locals).forEach(function (r) { byId[r.id] = r; });
   translateNotes_(posts, lang, byId);
   var out = { ok: true, lang: lang, posts: posts };
   var me = params.t ? me_(params.t, travelers, locals) : null;
-  attachComments_(posts, rows_('comment'), byId, lang, me);
+  attachComments_(posts, comments, byId, lang, me, mannerCtx_(mx));
   if (params.t) {
     if (!me) out.bad_token = true;
     else {
       var fit = {};
       posts.forEach(function (p) { var c = canJoin_(me, p, travelers, locals, today); fit[p.id] = c.ok ? c.score : c.why; });
-      out.me = { id: me.row.id, type: me.type, name: firstName_(me.row.name), public: isPublic_(me.row), verified: me.type === 'traveler' || isVerified_(me.row), fit: fit,
-        applied: rows_('apply').filter(function (a) { return a.from_id === me.row.id; }).map(function (a) { return a.to_id; }) };
+      out.me = { id: me.row.id, type: me.type, name: firstName_(me.row.name), nick: nick_(me.row), manner: manner_(me.row, mannerCtx_(mx)), public: isPublic_(me.row), verified: me.type === 'traveler' || isVerified_(me.row), fit: fit,
+        applied: applies.filter(function (a) { return a.from_id === me.row.id; }).map(function (a) { return a.to_id; }) };
       var cc = {}; posts.forEach(function (p) { cc[p.id] = canComment_(me, p, travelers, today) || 'ok'; });
       out.me.cc = cc;
       var mine = posts.filter(function (p) { return p.id === me.row.id; })[0];
@@ -341,6 +344,52 @@ function boardLink_(data) {
   return { ok: true, link: BOARD_URL + '?t=' + token };
 }
 
+/* ───────── 닉네임·매너 하트 ─────────
+ * 닉네임: 신청서의 '게시판 닉네임'(선택). 없으면 부산 단어 + 숫자로 자동 (예: Seagull 27). 실명·연락처 대신 게시판에 보임.
+ * 매너 하트: 50에서 시작. 연결 완료 +3, 받은 신고 1건 −1, 신고로 숨겨진 댓글 −2, 관리자 조정(manner_adj, 노쇼·후기 등). 0~99.
+ */
+var NICK_WORDS = ['Seagull', 'Camellia', 'Wave', 'Gukbap', 'Milmyeon', 'Lighthouse', 'Ferry', 'Pine', 'Anchor', 'Sunset', 'Pebble', 'Gull', 'Harbor', 'Coral', 'Tide', 'Ssiat'];
+function cleanNick_(v) {
+  var n = scrubContacts_(String(v || '').replace(/\s+/g, ' ')).replace(/\[(contact|link) removed\]/g, '').trim().slice(0, 16);
+  return n.length >= 2 && !COMMENT_BLOCK.test(n) ? n : '';
+}
+function nick_(row) {
+  var n = cleanNick_(row.nickname);
+  if (n) return n;
+  var key = String(row.board_token || row.submitted_at || row.id || ''), h = 0;
+  for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return NICK_WORDS[h % NICK_WORDS.length] + ' ' + ('0' + (h % 97 + 2)).slice(-2);
+}
+function mannerCtx_(extra) {
+  if (extra && extra._ctx) return extra;
+  var c = { _ctx: true, done: {}, reports: {}, hidden: {} };
+  ((extra && extra.apply) || []).forEach(function (a) {
+    if (/연결 완료/.test(a.status || '')) { c.done[a.from_id] = (c.done[a.from_id] || 0) + 1; c.done[a.to_id] = (c.done[a.to_id] || 0) + 1; }
+  });
+  ((extra && extra.comments) || []).forEach(function (m) {
+    c.reports[m.from_id] = (c.reports[m.from_id] || 0) + (parseInt(m.reports, 10) || 0);
+    if (/숨김\(신고\)/.test(m.status || '')) c.hidden[m.from_id] = (c.hidden[m.from_id] || 0) + 1;
+  });
+  return c;
+}
+function manner_(row, ctx) {
+  ctx = ctx || mannerCtx_();
+  var id = row.id, v = 50 + (parseFloat(row.manner_adj) || 0) + 3 * (ctx.done[id] || 0) - (ctx.reports[id] || 0) - 2 * (ctx.hidden[id] || 0);
+  return Math.max(0, Math.min(99, Math.round(v)));
+}
+// 관리 화면: 매너 하트 조정 (노쇼 −10, 좋은 후기 +2 등)
+function mannerAdj_(data) {
+  var adminKey = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!data.key || !adminKey || data.key !== adminKey) return { ok: false, error: 'key' };
+  var type = typeOf_(data.row_id);
+  var row = rows_(type).filter(function (r) { return r.id === data.row_id; })[0];
+  if (!row) return { ok: false, error: 'not found' };
+  var adj = (parseFloat(row.manner_adj) || 0) + (parseFloat(data.delta) || 0);
+  setCell_(type, row.id, 'manner_adj', String(adj));
+  row.manner_adj = String(adj);
+  return { ok: true, manner_adj: adj, manner: manner_(row, mannerCtx_({ apply: rows_('apply'), comments: rows_('comment') })) };
+}
+
 // 시트 맨 아래에 한 줄 추가 (일반 텍스트, 수식 주입 방지)
 function appendRow_(type, row) {
   var sheet = getSheet_(type);
@@ -366,8 +415,8 @@ var COMMENT_BLOCK = /\b(dating|girl ?friend|boy ?friend|sexy|hook ?up|one night|
 function nowKst_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'); }
 
 // 댓글 쓴 사람: 이름 없이 국가·나이대만
-function commentWho_(row, type) {
-  var w = { type: type, age_range: row.age_range || '' };
+function commentWho_(row, type, mx) {
+  var w = { type: type, age_range: row.age_range || '', nick: nick_(row), manner: manner_(row, mx || mannerCtx_()) };
   if (type === 'traveler') w.country = row.country || '';
   else { w.resident_type = row.resident_type || ''; if (row.nationality) w.nationality = row.nationality; }
   return w;
@@ -384,7 +433,7 @@ function canComment_(me, post, travelers, today) {
 }
 
 // 공개 글마다 보이는 댓글을 붙임 (보는 사람 언어로 번역, 저장본 재사용)
-function attachComments_(posts, comments, rowsById, lang, me) {
+function attachComments_(posts, comments, rowsById, lang, me, mx) {
   var col = 'text_' + lang, byPost = {};
   comments.forEach(function (c) { if (String(c.status || '').trim() === COMMENT_SHOWN) (byPost[c.post_id] = byPost[c.post_id] || []).push(c); });
   posts.forEach(function (p) {
@@ -395,7 +444,7 @@ function attachComments_(posts, comments, rowsById, lang, me) {
         try { tr = LanguageApp.translate(c.text, '', BOARD_LANGS[lang]); setCell_('comment', c.id, col, tr); } catch (err) { tr = ''; }
       }
       var o = { id: c.id, at: c.created_at, author: c.from_id === p.id, text: tr || c.text, src: c.text,
-        who: from ? commentWho_(from, c.from_type) : { type: c.from_type } };
+        who: from ? commentWho_(from, c.from_type, mx) : { type: c.from_type, nick: '?', manner: 50 } };
       if (me && c.from_id === me.row.id) o.mine = true;
       if (me && String(c.reporters || '').split(',').indexOf(me.row.id) !== -1) o.reported = true;
       return o;

@@ -214,4 +214,51 @@ t('댓글 숨기기(본인·글쓴이만)·신고 2번이면 숨김·관리자 �
   assert(ctx.boardCommentHide_({ token: TOK.L1, comment_id: id }).ok); assert.strictEqual(row().status, '삭제(본인)');
 });
 
+t('닉네임: 고른 닉네임(연락처·데이트 표현 지움) 또는 자동 닉네임, 실명 아님', () => {
+  reset();
+  assert.strictEqual(ctx.cleanNick_('  국밥러버  '), '국밥러버');
+  assert.strictEqual(ctx.cleanNick_('kakao: jieun99'), '');
+  assert.strictEqual(ctx.cleanNick_('sexy girl'), '');
+  assert.strictEqual(ctx.cleanNick_('a'), '');
+  assert.strictEqual(ctx.cleanNick_('abcdefghijklmnopqrstuv').length, 16);
+  sheet.local.find(r => r.id === 'L1').nickname = '남포토박이';
+  const ps = posts();
+  assert.strictEqual(ps.find(p => p.id === 'L1').nick, '남포토박이');
+  const t1 = ps.find(p => p.id === 'T1').nick;
+  assert(/^[A-Za-z]+ \d{2}$/.test(t1), t1);
+  assert.strictEqual(posts().find(p => p.id === 'T1').nick, t1, '자동 닉네임은 늘 같음');
+  ps.forEach(p => assert(!/Mei|김지은|Jieun/.test(p.nick), p.nick));
+});
+
+t('매너 하트: 50 시작, 연결 완료 +3, 받은 신고 −1, 신고로 숨김 −2, 관리자 조정, 0~99', () => {
+  reset();
+  assert(posts().every(p => p.manner === 50));
+  const mx = { apply: [{ from_id: 'L1', to_id: 'T1', status: '연결 완료' }, { from_id: 'L2', to_id: 'T1', status: '신규' }],
+    comments: [{ from_id: 'L2', reports: '2', status: '숨김(신고)' }, { from_id: 'L2', reports: '1', status: '보임' }] };
+  const ps = ctx.boardPosts_(sheet.traveler, sheet.local, '2026-12-01', mx), m = id => ps.find(p => p.id === id).manner;
+  assert.strictEqual(m('L1'), 53); assert.strictEqual(m('T1'), 53); assert.strictEqual(m('L2'), 50 - 3 - 2);
+  assert.strictEqual(ctx.mannerAdj_({ key: 'x', row_id: 'L1', delta: 5 }).error, 'key');
+  assert.strictEqual(ctx.mannerAdj_({ key: 'ADMIN', row_id: 'L1', delta: -10 }).manner, 40);
+  assert.strictEqual(sheet.local.find(r => r.id === 'L1').manner_adj, '-10');
+  ctx.mannerAdj_({ key: 'ADMIN', row_id: 'L1', delta: -100 });
+  assert.strictEqual(posts().find(p => p.id === 'L1').manner, 0);
+  const d = board({ board: '1', t: TOK.L1 }); assert.strictEqual(d.me.manner, 0); assert(d.me.nick);
+});
+
+t('신청서로 매너 점수를 올릴 수 없음 (manner_adj 무시), 닉네임은 정리해서 저장', () => {
+  reset();
+  const saved = [];
+  ctx.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+  ctx.ContentService = { createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }), MimeType: { JSON: 'json' } };
+  const realGet = ctx.getSheet_; let head = ['submitted_at', 'status', 'name'];
+  ctx.getSheet_ = type => ({ getLastColumn: () => head.length, getLastRow: () => 1,
+    getRange: (r, c) => ({ getValues: () => [head], setValue(v) { return this; }, setFontWeight() { return this; }, setNumberFormat() { return this; }, setValues: v => saved.push(v[0]) }) });
+  ctx.doPost({ postData: { contents: JSON.stringify({ form_type: 'local', name: 'A', manner_adj: '99', nickname: 'Jay @jay.busan' }) } });
+  ctx.getSheet_ = realGet;
+  const row = saved[0], j = JSON.stringify(saved);
+  assert(!j.includes('99') || !head.includes('manner_adj'), j);
+  assert(!head.includes('manner_adj'), head.join());
+  assert(row.includes('Jay') && !j.includes('jay.busan'), j);
+});
+
 console.log(n + ' tests passed');

@@ -300,6 +300,34 @@
     return box;
   }
 
+  // 매너 하트: 50 시작 + 연결 완료 +3 − 받은 신고 − 신고 숨김 2 + 조정(manner_adj). 노쇼 −10, 좋은 후기 +2 등
+  function mannerOf(r) {
+    var id = r.id, v = 50 + (parseFloat(r.manner_adj) || 0);
+    applications.forEach(function (a) { if (/연결 완료/.test(a.status || '') && (a.from_id === id || a.to_id === id)) v += 3; });
+    comments.forEach(function (c) { if (c.from_id === id) { v -= parseInt(c.reports, 10) || 0; if (/숨김\(신고\)/.test(c.status || '')) v -= 2; } });
+    return Math.max(0, Math.min(99, Math.round(v)));
+  }
+  function mannerBox(r) {
+    var box = el('div', 'bar-row'); box.style.margin = '0 0 12px';
+    var lab = el('b', null, '♥ ' + mannerOf(r)); lab.style.color = mannerOf(r) < 50 ? '#085CF0' : '#F03E3E';
+    box.appendChild(lab); box.appendChild(el('span', 'note', '매너 하트'));
+    var note = el('span', 'note');
+    [['노쇼 −10', -10], ['−2', -2], ['+2', 2], ['좋은 후기 +5', 5]].forEach(function (x) {
+      var b = el('button', 'btn btn-line btn-sm', x[0]); b.type = 'button';
+      b.addEventListener('click', function () {
+        if (!sheetMode) { note.textContent = '시트에서 불러온 뒤에 쓸 수 있어요.'; return; }
+        var cfg = window.LOKOI_CONFIG || {}; b.disabled = true;
+        fetch(cfg.ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'manner_adj', key: document.getElementById('akey').value.trim(), row_id: r.id, delta: x[1] }) })
+          .then(function (y) { return y.json(); })
+          .then(function (d) { b.disabled = false; if (!d.ok) { note.textContent = '실패 (' + d.error + ')'; return; } r.manner_adj = String(d.manner_adj); lab.textContent = '♥ ' + d.manner; lab.style.color = d.manner < 50 ? '#085CF0' : '#F03E3E'; note.textContent = '저장했어요.'; })
+          .catch(function () { b.disabled = false; note.textContent = '연결 오류'; });
+      });
+      box.appendChild(b);
+    });
+    box.appendChild(note);
+    return box;
+  }
+
   // 게시판 "같이 해요" (여행인↔현지인) → 소개 카드로 이어짐
   function applicationList(rawT, rawL) {
     var wrap = el('div');
@@ -378,6 +406,7 @@
           dl.appendChild(dd);
         });
         right.appendChild(boardLinkBox(r, type));
+        right.appendChild(mannerBox(r));
         right.appendChild(dl); body.appendChild(right); d.appendChild(body);
         wrap.appendChild(d);
       });

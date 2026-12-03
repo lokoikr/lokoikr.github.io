@@ -58,7 +58,7 @@
   /* 목록 */
   .rows { list-style: none; margin: 0; padding: 0; border-top: 2px solid #050A34; }
   .rows li { border-bottom: 1px solid var(--line); }
-  .row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 50px 80px minmax(0, 1fr) 196px 120px 52px 62px; align-items: center; width: 100%; min-height: 44px; padding: 7px 0; cursor: pointer; font-size: 14px; }
+  .row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 48px 76px minmax(0, 1fr) 210px 118px 50px 62px; align-items: center; width: 100%; min-height: 44px; padding: 7px 0; cursor: pointer; font-size: 14px; }
   .row > span { padding: 0 6px; min-width: 0; }
   .row:hover { background: #F6F8FD; }
   .row:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
@@ -106,6 +106,8 @@
     .c-title .grp, .c-title .tag, .c-title .cmt-n { display: inline-block; }
     .c-title .cmt-n { margin-left: 4px; }
     .m2 .w2 { display: contents; }
+    .m2 .nick { flex: 0 0 auto; max-width: 130px; }
+    .m2 .wt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .m2 .w2 .fl { margin-left: 2px; }
   }
   .pager { display: flex; justify-content: center; gap: 4px; margin: 18px 0 0; flex-wrap: wrap; }
@@ -160,6 +162,11 @@
   .cm-form button { flex: none; border: 0; border-radius: 10px; background: #050A34; color: #fff; font: 700 14px var(--font-body); padding: 0 16px; cursor: pointer; }
   .cm-form button:disabled { opacity: .5; }
   .cmts .hint { font-size: 12px; color: var(--ink-3); margin: 6px 0 0; }
+  /* 닉네임·매너 하트 */
+  .nick { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+  .mh { flex: none; display: inline-flex; align-items: center; gap: 2px; font: 800 12px Inter, sans-serif; }
+  .mh svg { width: 13px; height: 13px; }
+  .mh.m0 { color: #0B3FB0; } .mh.m1 { color: #085CF0; } .mh.m2 { color: #3C9BFF; } .mh.m3 { color: #F06595; } .mh.m4 { color: #F03E3E; } .mh.m5 { color: #C92A2A; }
 </style>
 </head>
 <body>
@@ -195,6 +202,7 @@
   'use strict';
   var T = {
     ko: {
+      mannerT: '매너 하트 {n} — 50에서 시작해요. 약속을 잘 지키면 올라가 빨개지고, 신고·노쇼가 있으면 내려가 파래져요.', n4: '닉네임 옆 하트는 매너 지수예요. 50에서 시작해서 연결이 잘 끝나면 올라가고(빨강), 신고·노쇼가 있으면 내려가요(파랑).', sortRec: '추천순',
       cmt: '댓글', cmtPh: '궁금한 점을 물어보세요. 예: 오후 3시도 괜찮아요?', cmtHint: '상대 언어로 번역돼요. 연락처는 자동으로 지워져요. 실제 연결은 "같이 해요"로 해요.', cmtSend: '등록', cmtNone: '아직 댓글이 없어요. 첫 댓글을 남겨 보세요.', cmtNeed: '댓글은 신청서를 낸 사람만 쓸 수 있어요.', cmtSame: '여행인 글에는 현지인이, 현지인 글에는 여행인이 댓글을 달 수 있어요. 글쓴이는 답글을 달 수 있어요.', author: '글쓴이', hideC: '숨기기', delC: '삭제', report: '신고', reported: '신고함', hideCAsk: '이 댓글을 숨길까요?', delCAsk: '내 댓글을 지울까요?', reportAsk: '이 댓글을 신고할까요? 신고가 쌓이면 숨겨져요.', blocked: '이성 만남·데이트 목적의 표현은 쓸 수 없어요.', limit: '오늘은 댓글을 더 쓸 수 없어요.', empty: '내용을 적어 주세요.', newCmt: '내 글에 댓글 {n}개', seeMine: '내 글 보기', cmtMine: '내 댓글',
       title: '부산 동행·모임 게시판', sub: '여행인과 부산 현지인이 같이 할 사람을 구해요. 서로 "같이 해요"가 되면 @lokoi.kr이 무료로 연결해 드려요.',
       c_all: '전체', c_meal: '식사', c_companion: '동행', c_sport: '운동·직관', c_culture: '문화·체험', c_family: '가족',
@@ -227,6 +235,7 @@
       people: '{n}명', busan: '부산', from_x: '{c} 출신', hideAsk: '내 글을 게시판에서 내릴까요?'
     },
     en: {
+      mannerT: 'Manner heart {n}. Everyone starts at 50. It goes up (red) when meetups go well and down (blue) with reports or no-shows.', n4: 'The heart next to each nickname is a manner score. It starts at 50, goes up (red) after good meetups and down (blue) with reports or no-shows.', sortRec: 'Recommended',
       cmt: 'Comments', cmtPh: 'Ask a question. e.g. Is 3 pm okay too?', cmtHint: 'We translate it for them. Contact details are removed. To actually meet, use "Let’s go".', cmtSend: 'Post', cmtNone: 'No comments yet. Be the first.', cmtNeed: 'Only people who have signed up can comment.', cmtSame: 'Locals comment on travelers’ posts and travelers on locals’ posts. The poster can reply.', author: 'Poster', hideC: 'Hide', delC: 'Delete', report: 'Report', reported: 'Reported', hideCAsk: 'Hide this comment?', delCAsk: 'Delete your comment?', reportAsk: 'Report this comment? It is hidden after a few reports.', blocked: 'Dating or romance-related messages are not allowed.', limit: 'You’ve reached today’s comment limit.', empty: 'Please write something.', newCmt: '{n} comments on your post', seeMine: 'Open my post', cmtMine: 'Mine',
       title: 'Busan buddy board', sub: 'Travelers and Busan locals looking for people to do things with. When both say "Let’s go", @lokoi.kr connects you, for free.',
       c_all: 'All', c_meal: 'Meal', c_companion: 'Explore', c_sport: 'Sports', c_culture: 'Culture', c_family: 'Family',
@@ -259,6 +268,7 @@
       people: '{n} ppl', busan: 'Busan', from_x: 'from {c}', hideAsk: 'Hide your post from the board?'
     },
     zh: {
+      mannerT: '禮貌愛心 {n}。大家從 50 開始，見面順利會上升（變紅），被檢舉或放鳥會下降（變藍）。', n4: '暱稱旁的愛心是禮貌指數。從 50 開始，見面順利會上升（紅色），被檢舉或放鳥會下降（藍色）。', sortRec: '推薦',
       cmt: '留言', cmtPh: '有問題可以問喔。例：下午 3 點也可以嗎？', cmtHint: '我們會翻譯給對方。聯絡方式會自動刪除。要見面請按「一起去」。', cmtSend: '送出', cmtNone: '還沒有留言，來留第一則吧。', cmtNeed: '報名後才能留言。', cmtSame: '在地人可以在旅人的貼文留言，旅人可以在在地人的貼文留言。發文者可以回覆。', author: '發文者', hideC: '隱藏', delC: '刪除', report: '檢舉', reported: '已檢舉', hideCAsk: '要隱藏這則留言嗎？', delCAsk: '要刪除你的留言嗎？', reportAsk: '要檢舉這則留言嗎？累積檢舉後會被隱藏。', blocked: '不能發表約會或交往目的的內容。', limit: '今天的留言數已達上限。', empty: '請輸入內容。', newCmt: '你的貼文有 {n} 則留言', seeMine: '看我的貼文', cmtMine: '我的',
       title: '釜山揪團留言板', sub: '旅人和釜山在地人在這裡找一起玩的夥伴。雙方都按「一起去」後，@lokoi.kr 會免費幫你們牽線。',
       c_all: '全部', c_meal: '吃飯', c_companion: '同行', c_sport: '運動·看球', c_culture: '文化體驗', c_family: '親子',
@@ -424,10 +434,23 @@
     f.setAttribute('aria-hidden', 'true'); return f;
   }
   // 글쓴이: [국기] 대만 · 여행 · 25-34
+  // 매너 하트: 50 시작, 낮을수록 파랑, 높을수록 빨강
+  function heartNode(n) {
+    n = typeof n === 'number' ? n : 50;
+    var lv = n < 30 ? 0 : n < 45 ? 1 : n < 50 ? 2 : n < 60 ? 3 : n < 75 ? 4 : 5;
+    var h = el('span', 'mh m' + lv); h.title = t('mannerT', { n: n }); h.setAttribute('aria-label', t('mannerT', { n: n }));
+    h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-10-9.2C.3 8.6 2.1 4.5 6 4.1c2.3-.2 4.1 1 6 3.1 1.9-2.1 3.7-3.3 6-3.1 3.9.4 5.7 4.5 4 7.7C19.5 16.4 12 21 12 21z"/></svg>';
+    h.appendChild(document.createTextNode(String(n)));
+    return h;
+  }
+  function countryOf(p) { var local = p.type === 'local', foreign = local && /foreign/i.test(p.resident_type || '') && p.nationality; return local ? (foreign ? p.nationality : 'Korea') : p.country; }
+  // 글쓴이: [국기] 닉네임 ♥52 여행인 · 25-34
   function whoNode(p, withAge, cls) {
-    var w = el('span', cls || 'c-who'), local = p.type === 'local', foreign = local && /foreign/i.test(p.resident_type || '') && p.nationality;
-    w.appendChild(flag(local ? (foreign ? p.nationality : 'kr') : p.country));
-    w.appendChild(el('span', 'nm', local ? (foreign ? v(p.nationality) : t('bLocal')) : v(p.country || '?')));
+    var w = el('span', cls || 'c-who'), c = countryOf(p), f = flag(c);
+    f.title = p.type === 'local' && !/foreign/i.test(p.resident_type || '') ? t('bLocal') : v(c || '?');
+    w.appendChild(f);
+    w.appendChild(el('span', 'nick', p.nick || v(c || '?')));
+    w.appendChild(heartNode(p.manner));
     w.appendChild(el('span', 'kind ' + p.type, t(p.type)));
     if (withAge && p.age_range) w.appendChild(el('span', 'age', p.age_range));
     return w;
@@ -467,6 +490,7 @@
     if (!me) return;
     var bar = el('div', 'mebar');
     bar.appendChild(el('b', null, t('meHello', { n: me.name, w: t(me.type) })));
+    if (me.nick) { var mn = el('span', 'c-who'); mn.appendChild(el('span', 'nick', me.nick)); mn.appendChild(heartNode(me.manner)); bar.appendChild(mn); }
     var info = !me.verified ? t('meUnverified') : me.public ? t('mePublic') : t('mePrivate');
     bar.appendChild(el('span', 'grow', info));
     if (me.new_comments) {
@@ -515,8 +539,8 @@
     });
     tool.appendChild(seg);
     if (data.me) {
-      var so = el('select', 'sortsel'); so.setAttribute('aria-label', t('sortFit') + ' / ' + t('sortNew'));
-      [['fit', 'sortFit'], ['new', 'sortNew']].forEach(function (x) { var o = el('option', null, t(x[1])); o.value = x[0]; so.appendChild(o); });
+      var so = el('select', 'sortsel'); so.setAttribute('aria-label', t('sortRec') + ' / ' + t('sortNew'));
+      [['fit', 'sortRec'], ['new', 'sortNew']].forEach(function (x) { var o = el('option', null, t(x[1])); o.value = x[0]; so.appendChild(o); });
       so.value = state.sort; so.addEventListener('change', function () { state.sort = so.value; state.page = 1; drawList(); });
       tool.appendChild(so);
     }
@@ -576,14 +600,13 @@
       if (p.posted === todayStr()) ct.appendChild(el('span', 'nw', 'N'));
       if (isMine(p)) ct.appendChild(el('span', 'tag mine', t('myPost')));
       else if (sent(p)) ct.appendChild(el('span', 'tag sent', t('applied')));
-      else if (typeof f === 'number') ct.appendChild(el('span', 'tag fit', t('fit') + ' ' + f));
       b.appendChild(ct);
       // 휴대폰 둘째 줄
       var m2 = el('span', 'm2'); m2.appendChild(catNode(c));
       m2.appendChild(el('span', null, '·')); m2.appendChild(whoNode(p, false, 'w2'));
-      var wt = whenText(p); if (wt) m2.appendChild(document.createTextNode('· ' + wt));
+      var wt = whenText(p); if (wt) m2.appendChild(el('span', 'wt', '· ' + wt));
       b.appendChild(m2);
-      b.appendChild(whoNode(p, true));
+      b.appendChild(whoNode(p, false));
       b.appendChild(el('span', 'c-when', whenText(p)));
       b.appendChild(el('span', 'c-date', postedText(p)));
       var cs = el('span', 'c-st'); cs.appendChild(el('span', 'st ' + (closed ? 'closed' : 'open'), t(closed ? 'st_closed' : 'st_open'))); b.appendChild(cs);
@@ -606,7 +629,7 @@
     var who = document.getElementById('dtWho'); who.textContent = ''; who.appendChild(el('span', 'cat notice', t('notice')));
     var body = document.getElementById('dtBody'); body.textContent = '';
     var h = el('h2', null, t('noticeT')); h.id = 'dtTitle'; body.appendChild(h);
-    var ol = el('ol'); ['n1', 'n2', 'n3'].forEach(function (k) { ol.appendChild(el('li', null, t(k))); }); body.appendChild(ol);
+    var ol = el('ol'); ['n1', 'n2', 'n3', 'n4'].forEach(function (k) { ol.appendChild(el('li', null, t(k))); }); body.appendChild(ol);
     body.appendChild(el('p', 'rules-mini', t('rules')));
     writeButtons(body);
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
@@ -702,7 +725,7 @@
   }
   function demoWho() {
     var mp = (data.posts || []).filter(function (x) { return x.id === data.me.id; })[0] || {};
-    return { type: data.me.type, country: mp.country, resident_type: mp.resident_type, nationality: mp.nationality, age_range: mp.age_range };
+    return { type: data.me.type, nick: data.me.nick, manner: data.me.manner, country: mp.country, resident_type: mp.resident_type, nationality: mp.nationality, age_range: mp.age_range };
   }
 
   function joinBox(p) {
@@ -748,27 +771,27 @@
     var ko = lang === 'ko';
     var X = function (k, e) { return ko ? k : e; };
     var posts = [
-      { id: 'T1', type: 'traveler', posted: d(0), country: 'Taiwan', age_range: '25-34', travelling_with: 'Friends', group_size: '2', first_visit: 'First time in Busan', arrive: d(2), leave: d(6), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Food & markets, Views & old town', languages: 'Chinese, English', korean_level: 'A little', note: X('현지인이 가는 돼지국밥집 같이 가실 분! 국제시장도 구경해요', 'Pork soup where locals go, then Gukje Market. Anyone?'), note_src: '想去在地人常去的豬肉湯飯店，也想逛國際市場！' },
-      { id: 'T4', type: 'traveler', posted: d(0), country: 'Japan', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(4), preferred_date: d(2), time_slots: 'Evening', areas: 'Seomyeon / Jeonpo', activities: 'Sports, Food & markets', languages: 'Japanese, English', korean_level: 'A little', note: X('사직 야구 직관하고 치맥 하실 분 구해요 ⚾', 'Lotte Giants game at Sajik, then chicken. Who’s in? ⚾'), note_src: '社稷球場で野球観戦したいです！' },
-      { id: 'L1', type: 'local', posted: d(-1), resident_type: 'Korean', age_range: '25-29', busan_years: 'Born here', areas: 'Nampo / Jung-gu, Yeongdo', activities: 'Food & markets, Views & old town', availability: 'Weekend, Weekday evening', frequency: '1-2 a month', languages: 'Chinese, English', language_level: 'Conversational', max_group: '4', note: X('남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요', 'Born in Nampo. Market alley food and a sea walk in Yeongdo.'), note_src: '남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요.' },
-      { id: 'T2', type: 'traveler', posted: d(-1), country: 'Korea', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(3), preferred_date: d(2), time_slots: 'Afternoon', areas: 'Haeundae / Centum', activities: 'By the sea, Walks & nature', languages: 'Korean, English', note: X('서울에서 혼자 왔어요. 해운대 블루라인파크 걸으실 분', 'Solo from Seoul. Anyone for the Blueline Park walk?'), note_src: '서울에서 혼자 왔어요. 해운대 블루라인파크 걸으실 분' },
-      { id: 'T5', type: 'traveler', posted: d(-1), country: 'USA', age_range: '18-24', travelling_with: 'Friends', group_size: '3', arrive: d(3), leave: d(7), preferred_date: d(4), time_slots: 'Afternoon', areas: 'Gwangalli / Suyeong', activities: 'Learn & daily life, Food & markets', languages: 'English', korean_level: 'None', note: X('시장에서 장 보고 한식 요리 같이 배워 보고 싶어요', 'We want to shop at a market and learn to cook Korean food'), note_src: 'We want to shop at a market and learn to cook Korean food' },
-      { id: 'L4', type: 'local', posted: d(-2), resident_type: 'Foreign resident', nationality: 'Taiwan', age_range: '25-29', busan_years: '3-10 years', areas: 'Gwangalli / Suyeong', activities: 'Walks & nature, By the sea', availability: 'Weekend', frequency: 'Most weeks', languages: 'Chinese, English, Korean', language_level: 'Fluent', max_group: '4', note: X('광안리 살아요. 주말 아침 바닷가 산책 같이 해요', 'I live in Gwangalli. Weekend morning beach walks?'), note_src: '我住在廣安里，週末早上一起去海邊散步吧' },
-      { id: 'T6', type: 'traveler', posted: d(-2), country: 'Singapore', age_range: '25-34', travelling_with: 'Partner', group_size: '2', arrive: d(4), leave: d(8), preferred_date: d(5), time_slots: 'Morning', areas: 'Yeongdo', activities: 'Culture & art, Views & old town', languages: 'English, Chinese', korean_level: 'None', note: X('흰여울마을이랑 영도 카페 골목 같이 걸어요', 'Huinnyeoul village and Yeongdo café alleys together?'), note_src: '' },
-      { id: 'L2', type: 'local', posted: d(-3), resident_type: 'Korean', age_range: '30-34', busan_years: '10+ years', areas: 'Seomyeon / Jeonpo', activities: 'Sports, Games', availability: 'Weekday evening, Weekend', frequency: 'Most weeks', languages: 'English, Japanese', language_level: 'Conversational', max_group: '3', note: X('롯데 자이언츠 팬이에요. 사직 직관 같이 가요', 'Lotte Giants fan. Come to Sajik with me!'), note_src: '' },
-      { id: 'T3', type: 'traveler', posted: d(-3), country: 'Hong Kong', age_range: '35-44', travelling_with: 'Family with kids', group_size: '4', kids_ages: '6, 9', arrive: d(8), leave: d(12), preferred_date: d(9), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Kids & family, By the sea', languages: 'Chinese, English', korean_level: 'None', note: '', note_src: '' },
-      { id: 'T7', type: 'traveler', posted: d(-4), country: 'Thailand', age_range: '25-34', travelling_with: 'Friends', group_size: '2', arrive: d(2), leave: d(5), preferred_date: d(3), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'Food & markets', languages: 'English', korean_level: 'None', note: X('민락 회센터에서 회 먹는 법 알려 주실 분 🐟', 'Show us how to order raw fish at Millak market? 🐟'), note_src: '' },
-      { id: 'L5', type: 'local', posted: d(-5), resident_type: 'Korean', age_range: '35-39', busan_years: 'Born here', areas: 'Haeundae / Centum, Gijang / Songjeong', activities: 'By the sea, Kids & family', availability: 'Weekend', frequency: '1-2 a month', languages: 'English', language_level: 'Basic', max_group: '6', note: X('아이 둘 아빠예요. 송정 바다 놀이 같이 해요', 'Dad of two. Beach time at Songjeong with kids?'), note_src: '' },
-      { id: 'T8', type: 'traveler', posted: d(-5), country: 'Germany', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Anywhere', activities: 'Walks & nature', languages: 'English', korean_level: 'None', note: X('이기대 해안 산책로 같이 걸으실 분', 'Anyone for the Igidae coastal trail?'), note_src: '' },
-      { id: 'T9', type: 'traveler', posted: d(-6), country: 'Vietnam', age_range: '18-24', travelling_with: 'Friends', group_size: '2', arrive: d(5), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Culture & art', languages: 'English, Korean', korean_level: 'Conversational', note: X('감천문화마을 사진 같이 찍어요 📷', 'Photo walk at Gamcheon Culture Village 📷'), note_src: '' },
-      { id: 'L6', type: 'local', posted: d(-7), resident_type: 'Foreign resident', nationality: 'Philippines', age_range: '25-29', busan_years: 'Under 3 years', areas: 'Seomyeon / Jeonpo', activities: 'Learn & daily life, Food & markets', availability: 'Weekend', frequency: '1-2 a month', languages: 'English, Korean', language_level: 'Fluent', max_group: '4', note: X('부산 지하철·교통카드 쓰는 법 알려 드려요', 'I’ll show you Busan’s subway and T-money tips'), note_src: '' },
-      { id: 'T10', type: 'traveler', posted: d(-8), country: 'Australia', age_range: '45-54', travelling_with: 'Partner', group_size: '2', arrive: d(3), leave: d(6), preferred_date: d(4), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Views & old town, Walks & nature', languages: 'English', korean_level: 'None', note: '', note_src: '' },
-      { id: 'T11', type: 'traveler', posted: d(-9), country: 'France', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(2), leave: d(4), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Seomyeon / Jeonpo', activities: 'Culture & art, Food & markets', languages: 'English', korean_level: 'A little', note: X('전포 카페거리랑 작은 전시 같이 보러 가요', 'Jeonpo café street and a small gallery?'), note_src: '' },
-      { id: 'T12', type: 'traveler', posted: d(-10), country: 'Malaysia', age_range: '25-34', travelling_with: 'Friends', group_size: '3', arrive: d(6), leave: d(10), preferred_date: d(7), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'By the sea, Food & markets', languages: 'English, Chinese', korean_level: 'None', note: X('광안대교 야경 보면서 저녁 먹어요', 'Dinner with the Gwangan Bridge view'), note_src: '' }
+      { id: 'T1', nick: 'MeiInBusan', manner: 58, type: 'traveler', posted: d(0), country: 'Taiwan', age_range: '25-34', travelling_with: 'Friends', group_size: '2', first_visit: 'First time in Busan', arrive: d(2), leave: d(6), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Food & markets, Views & old town', languages: 'Chinese, English', korean_level: 'A little', note: X('현지인이 가는 돼지국밥집 같이 가실 분! 국제시장도 구경해요', 'Pork soup where locals go, then Gukje Market. Anyone?'), note_src: '想去在地人常去的豬肉湯飯店，也想逛國際市場！' },
+      { id: 'T4', nick: 'YukiYakyu', manner: 51, type: 'traveler', posted: d(0), country: 'Japan', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(4), preferred_date: d(2), time_slots: 'Evening', areas: 'Seomyeon / Jeonpo', activities: 'Sports, Food & markets', languages: 'Japanese, English', korean_level: 'A little', note: X('사직 야구 직관하고 치맥 하실 분 구해요 ⚾', 'Lotte Giants game at Sajik, then chicken. Who’s in? ⚾'), note_src: '社稷球場で野球観戦したいです！' },
+      { id: 'L1', nick: '남포토박이', manner: 72, type: 'local', posted: d(-1), resident_type: 'Korean', age_range: '25-29', busan_years: 'Born here', areas: 'Nampo / Jung-gu, Yeongdo', activities: 'Food & markets, Views & old town', availability: 'Weekend, Weekday evening', frequency: '1-2 a month', languages: 'Chinese, English', language_level: 'Conversational', max_group: '4', note: X('남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요', 'Born in Nampo. Market alley food and a sea walk in Yeongdo.'), note_src: '남포동 토박이예요. 시장 골목 맛집과 영도 바다 산책 같이 해요.' },
+      { id: 'T2', nick: '서울촌놈', manner: 50, type: 'traveler', posted: d(-1), country: 'Korea', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(3), preferred_date: d(2), time_slots: 'Afternoon', areas: 'Haeundae / Centum', activities: 'By the sea, Walks & nature', languages: 'Korean, English', note: X('서울에서 혼자 왔어요. 해운대 블루라인파크 걸으실 분', 'Solo from Seoul. Anyone for the Blueline Park walk?'), note_src: '서울에서 혼자 왔어요. 해운대 블루라인파크 걸으실 분' },
+      { id: 'T5', nick: 'TacoTrio', manner: 50, type: 'traveler', posted: d(-1), country: 'USA', age_range: '18-24', travelling_with: 'Friends', group_size: '3', arrive: d(3), leave: d(7), preferred_date: d(4), time_slots: 'Afternoon', areas: 'Gwangalli / Suyeong', activities: 'Learn & daily life, Food & markets', languages: 'English', korean_level: 'None', note: X('시장에서 장 보고 한식 요리 같이 배워 보고 싶어요', 'We want to shop at a market and learn to cook Korean food'), note_src: 'We want to shop at a market and learn to cook Korean food' },
+      { id: 'L4', nick: '廣安里散步', manner: 64, type: 'local', posted: d(-2), resident_type: 'Foreign resident', nationality: 'Taiwan', age_range: '25-29', busan_years: '3-10 years', areas: 'Gwangalli / Suyeong', activities: 'Walks & nature, By the sea', availability: 'Weekend', frequency: 'Most weeks', languages: 'Chinese, English, Korean', language_level: 'Fluent', max_group: '4', note: X('광안리 살아요. 주말 아침 바닷가 산책 같이 해요', 'I live in Gwangalli. Weekend morning beach walks?'), note_src: '我住在廣安里，週末早上一起去海邊散步吧' },
+      { id: 'T6', nick: 'KopiKaki', manner: 55, type: 'traveler', posted: d(-2), country: 'Singapore', age_range: '25-34', travelling_with: 'Partner', group_size: '2', arrive: d(4), leave: d(8), preferred_date: d(5), time_slots: 'Morning', areas: 'Yeongdo', activities: 'Culture & art, Views & old town', languages: 'English, Chinese', korean_level: 'None', note: X('흰여울마을이랑 영도 카페 골목 같이 걸어요', 'Huinnyeoul village and Yeongdo café alleys together?'), note_src: '' },
+      { id: 'L2', nick: '갈매기직관러', manner: 61, type: 'local', posted: d(-3), resident_type: 'Korean', age_range: '30-34', busan_years: '10+ years', areas: 'Seomyeon / Jeonpo', activities: 'Sports, Games', availability: 'Weekday evening, Weekend', frequency: 'Most weeks', languages: 'English, Japanese', language_level: 'Conversational', max_group: '3', note: X('롯데 자이언츠 팬이에요. 사직 직관 같이 가요', 'Lotte Giants fan. Come to Sajik with me!'), note_src: '' },
+      { id: 'T3', nick: 'HKFamily4', manner: 50, type: 'traveler', posted: d(-3), country: 'Hong Kong', age_range: '35-44', travelling_with: 'Family with kids', group_size: '4', kids_ages: '6, 9', arrive: d(8), leave: d(12), preferred_date: d(9), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Kids & family, By the sea', languages: 'Chinese, English', korean_level: 'None', note: '', note_src: '' },
+      { id: 'T7', nick: 'SomTamGirls', manner: 47, type: 'traveler', posted: d(-4), country: 'Thailand', age_range: '25-34', travelling_with: 'Friends', group_size: '2', arrive: d(2), leave: d(5), preferred_date: d(3), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'Food & markets', languages: 'English', korean_level: 'None', note: X('민락 회센터에서 회 먹는 법 알려 주실 분 🐟', 'Show us how to order raw fish at Millak market? 🐟'), note_src: '' },
+      { id: 'L5', nick: '송정아빠', manner: 68, type: 'local', posted: d(-5), resident_type: 'Korean', age_range: '35-39', busan_years: 'Born here', areas: 'Haeundae / Centum, Gijang / Songjeong', activities: 'By the sea, Kids & family', availability: 'Weekend', frequency: '1-2 a month', languages: 'English', language_level: 'Basic', max_group: '6', note: X('아이 둘 아빠예요. 송정 바다 놀이 같이 해요', 'Dad of two. Beach time at Songjeong with kids?'), note_src: '' },
+      { id: 'T8', nick: 'Wanderlust', manner: 50, type: 'traveler', posted: d(-5), country: 'Germany', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Anywhere', activities: 'Walks & nature', languages: 'English', korean_level: 'None', note: X('이기대 해안 산책로 같이 걸으실 분', 'Anyone for the Igidae coastal trail?'), note_src: '' },
+      { id: 'T9', nick: 'PhoSnap', manner: 52, type: 'traveler', posted: d(-6), country: 'Vietnam', age_range: '18-24', travelling_with: 'Friends', group_size: '2', arrive: d(5), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Culture & art', languages: 'English, Korean', korean_level: 'Conversational', note: X('감천문화마을 사진 같이 찍어요 📷', 'Photo walk at Gamcheon Culture Village 📷'), note_src: '' },
+      { id: 'L6', nick: 'MetroManila', manner: 57, type: 'local', posted: d(-7), resident_type: 'Foreign resident', nationality: 'Philippines', age_range: '25-29', busan_years: 'Under 3 years', areas: 'Seomyeon / Jeonpo', activities: 'Learn & daily life, Food & markets', availability: 'Weekend', frequency: '1-2 a month', languages: 'English, Korean', language_level: 'Fluent', max_group: '4', note: X('부산 지하철·교통카드 쓰는 법 알려 드려요', 'I’ll show you Busan’s subway and T-money tips'), note_src: '' },
+      { id: 'T10', nick: 'Seagull 27', manner: 50, type: 'traveler', posted: d(-8), country: 'Australia', age_range: '45-54', travelling_with: 'Partner', group_size: '2', arrive: d(3), leave: d(6), preferred_date: d(4), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Views & old town, Walks & nature', languages: 'English', korean_level: 'None', note: '', note_src: '' },
+      { id: 'T11', nick: 'Baguette', manner: 38, type: 'traveler', posted: d(-9), country: 'France', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(2), leave: d(4), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Seomyeon / Jeonpo', activities: 'Culture & art, Food & markets', languages: 'English', korean_level: 'A little', note: X('전포 카페거리랑 작은 전시 같이 보러 가요', 'Jeonpo café street and a small gallery?'), note_src: '' },
+      { id: 'T12', nick: 'Durian3', manner: 50, type: 'traveler', posted: d(-10), country: 'Malaysia', age_range: '25-34', travelling_with: 'Friends', group_size: '3', arrive: d(6), leave: d(10), preferred_date: d(7), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'By the sea, Food & markets', languages: 'English, Chinese', korean_level: 'None', note: X('광안대교 야경 보면서 저녁 먹어요', 'Dinner with the Gwangan Bridge view'), note_src: '' }
     ];
     var me = as === 'none' ? null : as === 'traveler'
-      ? { id: 'T1', type: 'traveler', name: 'Mei', public: true, verified: true, applied: [], fit: { L1: 88, L4: 64, L2: 41, L5: 'fit', L6: 72 } }
-      : { id: 'L1', type: 'local', name: '지은', public: true, verified: true, applied: ['T3'], fit: { T1: 86, T4: 74, T2: 71, T3: 52, T5: 47, T6: 69, T7: 'fit', T8: 38, T9: 63, T10: 44, T11: 58, T12: 'fit' } };
+      ? { id: 'T1', type: 'traveler', name: 'Mei', nick: 'MeiInBusan', manner: 58, public: true, verified: true, applied: [], fit: { L1: 88, L4: 64, L2: 41, L5: 'fit', L6: 72 } }
+      : { id: 'L1', type: 'local', name: '지은', nick: '남포토박이', manner: 72, public: true, verified: true, applied: ['T3'], fit: { T1: 86, T4: 74, T2: 71, T3: 52, T5: 47, T6: 69, T7: 'fit', T8: 38, T9: 63, T10: 44, T11: 58, T12: 'fit' } };
     if (me) posts.forEach(function (p) { if (p.type === me.type && p.id !== me.id) me.fit[p.id] = 'same'; });
     // 예시 댓글 (from = 쓴 사람 글 id)
     var KR = { type: 'local', resident_type: 'Korean' };
@@ -785,7 +808,8 @@
       T3: [{ from: 'L5', who: { type: 'local', resident_type: 'Korean', age_range: '35-39' }, at: d(-2) + ' 08:50', text: X('송정 해변은 아이들 놀기 좋아요. 오전엔 사람도 적어요', 'Songjeong beach is great for kids, and quiet in the morning'), src: '송정 해변은 아이들 놀기 좋아요. 오전엔 사람도 적어요' }]
     };
     posts.forEach(function (p) {
-      p.comments = (C[p.id] || []).map(function (c, i) { return { id: p.id + 'c' + i, at: c.at, who: c.who, text: c.text, src: c.src, author: c.from === p.id, mine: !!(me && c.from === me.id) }; });
+      var byPid = {}; posts.forEach(function (q) { byPid[q.id] = q; });
+      p.comments = (C[p.id] || []).map(function (c, i) { var src = byPid[c.from] || {}; c.who.nick = src.nick || 'Pebble 31'; c.who.manner = src.manner || 50; return { id: p.id + 'c' + i, at: c.at, who: c.who, text: c.text, src: c.src, author: c.from === p.id, mine: !!(me && c.from === me.id) }; });
     });
     if (me) {
       var minePost = posts.filter(function (p) { return p.id === me.id; })[0];

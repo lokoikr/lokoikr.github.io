@@ -282,6 +282,11 @@
         </div>
         <div class="consent">
           <label class="check"><input type="checkbox" name="board_public" value="Yes"><span data-i18n="c_board_pub">(Optional, recommended) Post my trip on the public LoKo.i board so locals can find me and say "Let's go". Shown: country, age range, dates, area, activities, languages and your "anything specific" note, auto-translated. Never your name, photo or contact. You can hide it anytime.</span></label>
+          <div class="field" style="margin-top:10px">
+            <label for="nickname"><span data-i18n="bd_nick">Board nickname</span> <span class="opt" data-i18n="opt">(optional)</span></label>
+            <span class="hint" data-i18n="bd_nick_hint">Shown on your posts and comments with your manner heart. Not your real name or contact. If empty, we make one for you.</span>
+            <input id="nickname" name="nickname" type="text" maxlength="16" autocomplete="off" data-i18n-ph="bd_nick_ph" placeholder="e.g. PorkSoupFan">
+          </div>
         </div>
         <div class="consent">
           <details><summary data-i18n="c_safe_t">Safety rules (required)</summary>

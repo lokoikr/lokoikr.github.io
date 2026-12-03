@@ -114,7 +114,6 @@
     </div>
     <div class="bar-row">
       <button class="btn btn-primary btn-sm" id="run" type="button">매칭 실행</button>
-      <button class="btn btn-dark btn-sm" id="demo" type="button">예시 데이터로 보기</button>
     </div>
     <p class="note">시트 메뉴: 파일 › 다운로드 › 쉼표로 구분된 값(.csv). 탭마다 한 번씩 내려받으세요. 파일은 이 브라우저 안에서만 처리돼요.</p>
   </details>
@@ -131,7 +130,6 @@
 <script src="../assets/trust.js"></script>
 <script src="../assets/card.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="sample.js"></script>
 <script>
 (function () {
   var data = { travelers: null, locals: null };
@@ -162,7 +160,7 @@
     var id = String(row.photo_id || '');
     box.textContent = '';
     if (!id || /^저장 실패/.test(id)) { box.textContent = box.classList.contains('big') ? (id ? '사진 저장 실패' : '사진 없음') : (row.name || '?').trim().charAt(0); return; }
-    if (!sheetMode) { box.textContent = box.classList.contains('big') ? '예시 데이터 · 사진 있음' : '📷'; return; }
+    if (!sheetMode) { box.textContent = box.classList.contains('big') ? 'CSV 파일 · 사진은 시트에서 불러올 때 보여요' : '📷'; return; }
     if (photoCache[id]) { box.style.backgroundImage = 'url(' + photoCache[id] + ')'; return; }
     queue.push([id, box]); pump();
   }
@@ -414,13 +412,13 @@
   }
 
   var last = null;
-  function render(travelers, locals, demo) {
-    last = [travelers, locals, demo];
+  function render(travelers, locals) {
+    last = [travelers, locals];
     var out = document.getElementById('out'); out.textContent = '';
     var now = new Date(), today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
     var rawT = travelers, rawL = locals;
     var allT = travelers.length, allL = locals.length;
-    travelers = LokoMatch.active(travelers, demo ? '' : today, true);
+    travelers = LokoMatch.active(travelers, today, true);
     locals = LokoMatch.active(locals, '', false);
     var inactive = allT - travelers.length + allL - locals.length, dupN = 0;
     // 의심(빨강)은 배정에서 빼고, 같은 사람의 중복 신청은 최근 것만
@@ -429,12 +427,11 @@
     var dT = LokoTrust.dedupe(travelers.filter(function (r) { return riskT.indexOf(r) === -1; }));
     var dL = LokoTrust.dedupe(locals.filter(function (r) { return riskL.indexOf(r) === -1; }));
     travelers = dT.keep; locals = dL.keep; dupN = dT.dropped.length + dL.dropped.length;
-    var opts = { onlyVerified: document.getElementById('verified').checked, today: demo ? '' : today };
+    var opts = { onlyVerified: document.getElementById('verified').checked, today: today };
     var res = LokoMatch.assign(travelers, locals, opts);
     var rec = LokoMatch.recommend(travelers, locals, opts);
     var T = byId(travelers), L = byId(locals);
 
-    if (demo) out.appendChild(el('p', 'form-msg warn', '예시 데이터예요. 실제 사람이 아닌 가상의 신청입니다.'));
     var stats = el('div', 'stats');
     [[travelers.length, '여행자 신청'], [locals.length, '현지인'], [res.matches.length, '배정 완료'], [res.unmatched.length, '배정 안 됨']]
       .forEach(function (s) { var d = el('div', 'stat'); d.appendChild(el('b', null, s[0])); d.appendChild(el('span', null, s[1])); stats.appendChild(d); });
@@ -446,8 +443,8 @@
 
     if (riskT.length || riskL.length) out.appendChild(el('p', 'form-msg err', '의심 신청 ' + (riskT.length + riskL.length) + '건은 배정에서 뺐어요. 아래 "신청자 점검"에서 확인하세요.'));
 
-    if (!demo) { out.appendChild(el('h2', 'sec', '게시판 참여 신청·참여 ' + applications.length)); out.appendChild(applicationList(rawT, rawL)); }
-    if (!demo) { out.appendChild(el('h2', 'sec', '게시판 댓글 ' + comments.length)); out.appendChild(commentList()); }
+    out.appendChild(el('h2', 'sec', '게시판 참여 신청·참여 ' + applications.length)); out.appendChild(applicationList(rawT, rawL));
+    out.appendChild(el('h2', 'sec', '게시판 댓글 ' + comments.length)); out.appendChild(commentList());
 
     out.appendChild(el('h2', 'sec', '추천 배정안'));
     if (!res.matches.length) out.appendChild(el('p', 'empty', '조건에 맞는 배정이 없어요.'));
@@ -504,11 +501,7 @@
 
   document.getElementById('run').addEventListener('click', function () {
     if (!data.travelers || !data.locals) { document.getElementById('out').textContent = ''; document.getElementById('out').appendChild(el('p', 'form-msg err', '두 CSV 파일을 모두 넣어 주세요.')); return; }
-    render(data.travelers, data.locals, false);
-  });
-  document.getElementById('demo').addEventListener('click', function () {
-    sheetMode = false;
-    render(LOKOI_SAMPLE.travelers, LOKOI_SAMPLE.locals, true);
+    render(data.travelers, data.locals);
   });
   // 시트에서 바로 불러오기 (Apps Script doGet + 관리자 키)
   var keyInput = document.getElementById('akey'), msg = document.getElementById('loadMsg');
@@ -527,13 +520,12 @@
         sheetMode = true;
         applications = d.applications || [];
         comments = d.comments || [];
-        render(d.travelers, d.locals, false);
+        render(d.travelers, d.locals);
       })
       .catch(function () { msg.textContent = '불러오지 못했어요. 인터넷 연결이나 배포 주소를 확인해 주세요.'; });
   });
 
-  document.getElementById('verified').addEventListener('change', function () { if (last) render(last[0], last[1], last[2]); });
-  if (/[?&]demo=1/.test(location.search)) render(LOKOI_SAMPLE.travelers, LOKOI_SAMPLE.locals, true);
+  document.getElementById('verified').addEventListener('change', function () { if (last) render(last[0], last[1]); });
 })();
 </script>
 </body>

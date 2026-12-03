@@ -265,6 +265,10 @@
   .daychip button { all: unset; cursor: pointer; margin-left: auto; font-size: 13px; color: var(--ink-2); text-decoration: underline; }
   .cal-mob { display: none; }
   .cal-mid { display: none; }
+  /* 접기 (휴대폰만) */
+  .fold-toggle { display: none; }
+  .pv-info > summary { display: none; }
+  .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #F03E3E; color: #fff; font: 700 11px/18px Inter, sans-serif; text-align: center; }
   /* 글 보기 페이지 */
   #postView { border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px 24px; background: #fff; }
   .pv-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); margin: 0 0 12px; }
@@ -288,6 +292,20 @@
     .cal-mid { display: block; }
   }
   @media (max-width: 759px) {
+    .fold-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer; font: 700 15px var(--font-body); color: var(--ink); min-height: 28px; }
+    .fold-toggle .c-who { flex: 1 1 auto; }
+    .fold-toggle .arr { margin-left: auto; font-size: 12px; color: var(--ink-3); transition: transform .2s; }
+    .foldable.open > .fold-toggle .arr { transform: rotate(180deg); }
+    .foldable > .fold-body { display: none; }
+    .foldable.open > .fold-body { display: block; margin-top: 10px; }
+    .prof.foldable { padding: 12px 14px; }
+    .prof.foldable > h2 { display: none; }
+    .toolwrap { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0 0 10px; }
+    .toolwrap > .fold-toggle { font-size: 14px; }
+    .toolwrap.open > .tool { display: flex; margin: 10px 0 0; }
+    .pv-info > summary { display: block; cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 12px; background: var(--bg-soft); border-radius: 10px; margin: 0 0 8px; }
+    .pv-info[open] > summary { margin-bottom: 8px; }
+    .viewing-post .side-l, .viewing-post .cal-mob, .viewing-post .bh { display: none; }
     .cafe { display: block; }
     .stick { position: static; max-height: none; overflow: visible; }
     .side-l { margin-bottom: 12px; }
@@ -347,6 +365,7 @@
   'use strict';
   var T = {
     ko: {
+      searchSort: '검색·정렬', detailInfo: '상세 정보',
       back: '목록으로', toTop: '맨 위로', myInfo: '내 정보', noLinkT: '아직 내 글이 없어요', noLinkD: '신청서를 쓰면 게시판 글과 개인 링크가 생겨요. 이 기기에서 자동으로 기억해요.', goMine: '내 글 보기', myCmts: '내가 쓴 댓글', myRooms: '참여 중인 방', myReqs: '신청한 글',
       treeAll: '전체글', treeT: '여행인 글', treeL: '현지인 글', treeCats: '말머리', treeMe: '내 활동', calT: '📅 날짜로 찾기', calHint: '숫자는 그날 부산에 있는 여행인 글 수예요. 누르면 그날 여행인 글과 시간 되는 현지인 글만 보여요.', dayN: '{d} 동행 {n}건', clearDay: '날짜 해제', board: '게시판', commentsN: '댓글 {n}', postedOn: '등록 {d}',
       closeBtn: '모집 마감', reopenBtn: '다시 모집', closeAsk: '모집을 마감할까요? 글은 게시판에 회색으로 남아요.', closedNote: '모집이 마감된 글이에요.', openOnly: '모집중만',
@@ -388,6 +407,7 @@
       people: '{n}명', busan: '부산', from_x: '{c} 출신', hideAsk: '내 글을 게시판에서 내릴까요?'
     },
     en: {
+      searchSort: 'Search & sort', detailInfo: 'Details',
       back: 'Back to list', toTop: 'Top', myInfo: 'My info', noLinkT: 'You have no post yet', noLinkD: 'Fill in the sign-up form to get your post and personal link. This device remembers it.', goMine: 'My post', myCmts: 'My comments', myRooms: 'Groups I joined', myReqs: 'My requests',
       treeAll: 'All posts', treeT: 'Travelers', treeL: 'Locals', treeCats: 'Categories', treeMe: 'My activity', calT: '📅 Find by date', calHint: 'Numbers show travelers in Busan that day. Tap a date to see their posts and locals free that day.', dayN: '{d}: {n} posts', clearDay: 'Clear date', board: 'Board', commentsN: '{n} comments', postedOn: 'Posted {d}',
       closeBtn: 'Close post', reopenBtn: 'Reopen', closeAsk: 'Close this post? It stays on the board in grey.', closedNote: 'This post is closed.', openOnly: 'Open only',
@@ -429,6 +449,7 @@
       people: '{n} ppl', busan: 'Busan', from_x: 'from {c}', hideAsk: 'Hide your post from the board?'
     },
     zh: {
+      searchSort: '搜尋・排序', detailInfo: '詳細資訊',
       back: '回列表', toTop: '回頂端', myInfo: '我的資訊', noLinkT: '你還沒有貼文', noLinkD: '填寫報名表就會有貼文和個人連結，這台裝置會自動記住。', goMine: '我的貼文', myCmts: '我的留言', myRooms: '已加入的團', myReqs: '已申請的貼文',
       treeAll: '全部貼文', treeT: '旅人貼文', treeL: '在地人貼文', treeCats: '分類', treeMe: '我的活動', calT: '📅 用日期找', calHint: '數字是當天在釜山的旅人貼文數。點日期只看當天的旅人貼文和有空的在地人。', dayN: '{d}：{n} 篇', clearDay: '取消日期', board: '留言板', commentsN: '留言 {n}', postedOn: '發文 {d}',
       closeBtn: '截止徵求', reopenBtn: '重新徵求', closeAsk: '要截止徵求嗎？貼文會以灰色留在留言板上。', closedNote: '這篇貼文已截止徵求。', openOnly: '只看徵求中',
@@ -666,6 +687,7 @@
     if (demo) { var dm = el('p', 'msg-info', t('demo')); dm.style.marginBottom = '10px'; top.appendChild(dm); }
     if (data.bad_token) top.appendChild(el('p', 'msg-err', t('badToken')));
   }
+  function isPhone() { return window.matchMedia && window.matchMedia('(max-width: 759px)').matches; }
   function postById(id) { return (data.posts || []).filter(function (x) { return x.id === id; })[0]; }
   function myComments() { var out = []; (data.posts || []).forEach(function (p) { (p.comments || []).forEach(function (c) { if (c.mine) out.push({ p: p, c: c }); }); }); return out; }
 
@@ -679,6 +701,13 @@
     }
     var mp = postById(me.id), w = whoNode(mp || { type: me.type, nick: me.nick, manner: me.manner, country: me.type === 'local' ? 'Korea' : '' }, false);
     if (!mp) { w.textContent = ''; w.appendChild(el('span', 'nick', me.nick || me.name)); w.appendChild(heartNode(me.manner)); w.appendChild(el('span', 'kind ' + me.type, t(me.type))); }
+    // 휴대폰: 닉네임 줄만 보이고 ▼ 를 누르면 펼침
+    c.className = 'card prof foldable' + (state.profOpen ? ' open' : '');
+    var tg = el('button', 'fold-toggle'); tg.type = 'button'; tg.setAttribute('aria-expanded', String(!!state.profOpen));
+    tg.appendChild(w.cloneNode(true)); if (me.pending) tg.appendChild(el('span', 'badge', String(me.pending))); tg.appendChild(el('span', 'arr', '▼'));
+    tg.addEventListener('click', function () { state.profOpen = !state.profOpen; c.classList.toggle('open', state.profOpen); tg.setAttribute('aria-expanded', String(state.profOpen)); });
+    c.appendChild(tg);
+    var fb = el('div', 'fold-body'); c.appendChild(fb); var c0 = c; c = fb;
     c.appendChild(w);
     c.appendChild(el('p', 'hello', t('meHello', { n: me.name, w: t(me.type) }) + ' · ' + (!me.verified ? t('meUnverified') : me.public ? t('mePublic') : t('mePrivate'))));
     c.appendChild(writeMenu());
@@ -714,7 +743,7 @@
       });
       c.appendChild(tg);
     }
-    box.appendChild(c);
+    box.appendChild(c0);
   }
 
   // 왼쪽: 네비게이션 트리 (전체 → 여행인/현지인, 말머리, 내 활동)
@@ -799,7 +828,7 @@
   function urlFor(view) { var q = new URLSearchParams(location.search); if (view) q.set('post', view); else q.delete('post'); var s0 = q.toString(); return location.pathname + (s0 ? '?' + s0 : ''); }
   function showList() {
     state.view = ''; pv.hidden = true; pv.textContent = '';
-    app.hidden = false; document.getElementById('dayChip').hidden = false; top.hidden = false;
+    app.hidden = false; document.getElementById('dayChip').hidden = false; top.hidden = false; document.body.classList.remove('viewing-post');
     document.title = t('title');
   }
   function toList() {
@@ -821,7 +850,7 @@
       if (!noPush) history.pushState({ v: id }, '', urlFor(id));
       state.view = id; window.scrollTo(0, 0);
     }
-    app.hidden = true; document.getElementById('dayChip').hidden = true; top.hidden = true; pv.hidden = false;
+    app.hidden = true; document.getElementById('dayChip').hidden = true; top.hidden = true; pv.hidden = false; document.body.classList.add('viewing-post');
     pv.textContent = '';
   }
   function pageTop(p) {
@@ -850,7 +879,11 @@
     renderProfile(); renderTree(); renderCals(); renderDayChip();
     app.textContent = '';
     // 도구줄: 여행인/현지인/보낸 글 · 정렬 · 검색 · 글쓰기
-    var tool = el('div', 'tool');
+    var toolWrap = el('div', 'toolwrap foldable' + (state.toolOpen ? ' open' : '')), tool = el('div', 'tool fold-body');
+    var ttg = el('button', 'fold-toggle'); ttg.type = 'button'; ttg.setAttribute('aria-expanded', String(!!state.toolOpen));
+    ttg.appendChild(el('span', null, '🔍 ' + (state.q ? '“' + state.q + '”' : t('searchSort')) + (state.openOnly ? ' · ' + t('openOnly') : ''))); ttg.appendChild(el('span', 'arr', '▼'));
+    ttg.addEventListener('click', function () { state.toolOpen = !state.toolOpen; toolWrap.classList.toggle('open', state.toolOpen); ttg.setAttribute('aria-expanded', String(state.toolOpen)); });
+    toolWrap.appendChild(ttg); toolWrap.appendChild(tool);
     if (data.me) {
       var so = el('select', 'sortsel'); so.setAttribute('aria-label', t('sortRec') + ' / ' + t('sortNew'));
       [['fit', 'sortRec'], ['new', 'sortNew']].forEach(function (x) { var o = el('option', null, t(x[1])); o.value = x[0]; so.appendChild(o); });
@@ -864,7 +897,7 @@
     var sw = el('div', 'search'), si = el('input'); si.type = 'search'; si.placeholder = t('search'); si.setAttribute('aria-label', t('search')); si.value = state.q;
     si.addEventListener('input', function () { state.q = si.value.trim(); state.page = 1; drawList(); });
     sw.appendChild(si); tool.appendChild(sw);
-    app.appendChild(tool);
+    app.appendChild(toolWrap);
     app.appendChild(el('ul', 'rows')); app.appendChild(el('div', 'pager'));
     drawList();
   }
@@ -975,7 +1008,9 @@
          [t('area'), vl(p.areas)], [t('acts'), vl(p.activities)], [t('lang'), vl(p.languages)], [t('level'), v(p.language_level)],
          [t('maxg'), p.max_group ? t('people', { n: p.max_group }) : '']];
     rows.forEach(function (r) { if (!r[1]) return; dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
-    pv.appendChild(dl);
+    var info = el('details', 'pv-info'), sm = el('summary');
+    sm.textContent = '📋 ' + t('detailInfo') + ' · ' + [whenText(p, true), vl(p.areas || p.stay_area, '·')].filter(Boolean).join(' · ');
+    info.appendChild(sm); info.appendChild(dl); if (!isPhone()) info.open = true; pv.appendChild(info);
     if (p.requests) { var rb = requestBox(p); rb.id = 'reqs'; pv.appendChild(rb); }
     if (p.members) pv.appendChild(roomBox(p));
     pv.appendChild(joinBox(p));

@@ -250,7 +250,7 @@
               <li data-i18n="c_priv4">Where: stored in Google Sheets and Google Drive (Google LLC, servers outside Korea).</li>
             </ul>
           </details>
-          <label class="check"><input type="checkbox" name="agree_privacy" value="Yes" required><span data-i18n="c_agree_priv">I agree to the collection and use of my personal information.</span></label>
+          <label class="check"><input type="checkbox" name="agree_privacy" value="Yes" required><span><span data-i18n="c_agree_priv">I agree to the collection and use of my personal information.</span><span class="req">*</span></span></label>
         </div>
         <div class="consent">
           <details><summary data-i18n="c_safe_t">Safety rules (required)</summary>
@@ -262,7 +262,7 @@
               <li data-i18n="lc_safe5">Never ask travelers for money, and delete their details within 7 days after the meetup.</li>
             </ul>
           </details>
-          <label class="check"><input type="checkbox" name="agree_safety" value="Yes" required><span data-i18n="c_agree_safe">I will follow the safety rules.</span></label>
+          <label class="check"><input type="checkbox" name="agree_safety" value="Yes" required><span><span data-i18n="c_agree_safe">I will follow the safety rules.</span><span class="req">*</span></span></label>
         </div>
         <div class="consent">
           <details><summary data-i18n="lc_third_t">Sharing with your group (required)</summary>
@@ -272,7 +272,7 @@
               <li data-i18n="lc_third3">Why: so you can plan and meet. We ask members to delete each other's contact within 7 days after the meetup if they don't keep in touch.</li>
             </ul>
           </details>
-          <label class="check"><input type="checkbox" name="agree_share" value="Yes" required><span data-i18n="lc_agree_third">I agree to share my profile and contact with members of a group I join or accept.</span></label>
+          <label class="check"><input type="checkbox" name="agree_share" value="Yes" required><span><span data-i18n="lc_agree_third">I agree to share my profile and contact with members of a group I join or accept.</span><span class="req">*</span></span></label>
         </div>
         <div class="consent">
           <label class="check"><input type="checkbox" name="board_public" value="Yes"><span data-i18n="lc_board">(Optional, recommended) After my ID check, post me on the public LoKo.i board so travelers can find me. Shown: "Busan local" (and nationality for foreign residents), age range, years in Busan, areas, activities, free times, languages and the note below, auto-translated. Your name, photo, job, district and contact are never public. Once a join is accepted, only members of that group see each other's contact. You can hide it anytime.</span></label>
@@ -286,8 +286,8 @@
             <input id="nickname" name="nickname" type="text" maxlength="16" autocomplete="off" data-i18n-ph="bd_nick_ph" placeholder="e.g. PorkSoupFan">
           </div>
         </div>
-        <label class="check"><input type="checkbox" name="agree_id" value="Yes" required><span data-i18n="lc_id">I agree to a short video call and an ID check (Korean ID or residence card) before my first meetup. We never keep ID numbers.</span></label>
-        <label class="check"><input type="checkbox" name="agree_adult" value="Yes" required><span data-i18n="lc_adult">I am 19 or older and live in Busan.</span></label>
+        <label class="check"><input type="checkbox" name="agree_id" value="Yes" required><span><span data-i18n="lc_id">I agree to a short video call and an ID check (Korean ID or residence card) before my first meetup. We never keep ID numbers.</span><span class="req">*</span></span></label>
+        <label class="check"><input type="checkbox" name="agree_adult" value="Yes" required><span><span data-i18n="lc_adult">I am 19 or older and live in Busan.</span><span class="req">*</span></span></label>
       </fieldset>
 
       <div class="form-msg err" data-form-error hidden></div>

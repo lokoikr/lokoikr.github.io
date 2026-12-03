@@ -94,8 +94,39 @@
     function showError(msg, focusEl) {
       errBox.textContent = msg;
       errBox.hidden = false;
-      if (focusEl && focusEl.focus) { focusEl.focus({ preventScroll: true }); (focusEl.closest('.field') || focusEl).scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      if (focusEl && focusEl.focus) {
+        var box = focusEl.closest('.check, .field') || focusEl;
+        var d = focusEl.closest('details'); if (d) d.open = true;
+        // mark every unchecked required agreement in the same step, not just the first
+        if (focusEl.type === 'checkbox' && focusEl.required) {
+          var step = focusEl.closest('fieldset') || form;
+          step.querySelectorAll('input[type=checkbox][required]').forEach(function (c) {
+            if (!c.checked && !off(c)) { var b = c.closest('.check'); if (b) b.classList.add('invalid'); }
+          });
+        }
+        box.classList.add('invalid');
+        focusEl.focus({ preventScroll: true });
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       else errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    // clear the red mark as soon as the item is fixed
+    form.addEventListener('change', function (e) {
+      var b = e.target.closest && e.target.closest('.check, .field');
+      if (b && b.classList.contains('invalid') && (e.target.type !== 'checkbox' || e.target.checked || b.classList.contains('field'))) b.classList.remove('invalid');
+      if (!form.querySelector('.invalid')) errBox.hidden = true;
+    });
+    form.addEventListener('input', function (e) {
+      var b = e.target.closest && e.target.closest('.field');
+      if (b && b.classList.contains('invalid') && String(e.target.value || '').trim()) b.classList.remove('invalid');
+    });
+
+    // a field switched off by a condition (data-show-when). Steps that are only out of view still count.
+    function off(el) {
+      for (var h = el.closest('[hidden]'); h; h = h.parentElement && h.parentElement.closest('[hidden]')) {
+        if (steps.indexOf(h) < 0) return true;
+      }
+      return false;
     }
 
     // returns the first problem inside `scope` (a fieldset, or the whole form)
@@ -105,7 +136,7 @@
       var fields = scope.querySelectorAll('input[required], textarea[required], select[required]');
       for (var i = 0; i < fields.length; i++) {
         var f = fields[i];
-        if (f.closest('[hidden]')) continue;
+        if (off(f)) continue;
         var empty = f.type === 'checkbox' ? !f.checked : !String(f.value || '').trim();
         if (empty) return { msg: f.type === 'checkbox' ? T('err_agree') : T('err_required'), el: f };
         if (f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.value.trim())) return { msg: T('err_email'), el: f };

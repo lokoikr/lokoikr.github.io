@@ -13,8 +13,8 @@
   --ok: #1E7A3C;
   --radius: 18px;
   --wrap: 1120px;
-  --font-head: "Bricolage Grotesque", "Noto Sans TC", "Noto Sans KR", system-ui, sans-serif;
-  --font-body: Inter, "Noto Sans TC", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --font-head: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

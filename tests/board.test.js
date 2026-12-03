@@ -14,7 +14,8 @@ ctx.Utilities = { formatDate: () => TODAY, getUuid: () => 'uuid-' + String(++uui
 ctx.LanguageApp = { translate: (text, from, to) => '[' + to + '] ' + text };
 ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: () => 'ADMIN' }) };
 ctx.MailApp = { sendEmail: m => mails.push(m) };
-ctx.CacheService = { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; } }) };
+ctx.CacheService = { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; },
+  getAll: ks => Object.fromEntries(ks.map(k => [k, cacheStore[k] == null ? null : cacheStore[k]])), putAll: o => Object.assign(cacheStore, o), removeAll: ks => ks.forEach(k => delete cacheStore[k]) }) };
 ctx.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
 ctx.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) };
 vm.createContext(ctx);
@@ -38,7 +39,9 @@ function member(name, extra) {
 }
 const GOOD = { kind: 'traveler', cat: 'meal', title: '돼지국밥 같이 먹어요', body: '남포동에서 점심 같이 드실 분! 12/5 오후 2시쯤.', date_from: '2026-12-05', date_to: '2026-12-07', lat: 35.0979, lng: 129.0300, radius: 1200, room_size: 3 };
 const write = (tok, extra) => J(ctx.boardPost_({ token: tok, ...GOOD, ...extra }));
-const board = (tok, lang) => J(ctx.board_({ board: '1', lang: lang || 'ko', t: tok || '' }));
+// 사진 번호(av) → 사진으로 되돌림 (화면이 하는 것과 같게)
+function unpack(d) { const f = w => { if (w && w.av != null) { w.avatar = d.avatars[w.av]; delete w.av; } }; (d.posts || []).forEach(p => { f(p.author); (p.comments || []).forEach(c => f(c.who)); (p.requests || []).forEach(r => f(r.who)); (p.members || []).forEach(m => f(m.who)); }); return d; }
+const board = (tok, lang) => unpack(J(ctx.board_({ board: '1', lang: lang || 'ko', t: tok || '' })));
 const find = (b, id) => b.posts.find(p => p.id === id);
 
 t('연락처 지우기: 이메일·@아이디·전화·메신저 ID·링크. 날짜·시간은 남김', () => {
@@ -320,6 +323,23 @@ t('doPost: 모르는 요청은 저장하지 않음', () => {
   assert.strictEqual(J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'board_signup', email: 'z@z.co' }) } })).error, 'unknown action', '예전 메일 링크 가입은 없앰');
   assert.strictEqual(J(ctx.doPost({ postData: { contents: JSON.stringify({ ...REG, action: 'board_register' }) } })).ok, true);
   assert.strictEqual(sheet.member.length, 1); assert.strictEqual(sheet.post.length, 0);
+});
+
+t('속도: 로그인 안 한 목록은 캐시에서, 무엇이든 바뀌면 캐시를 지움. 같은 사진은 한 번만 보냄', () => {
+  reset(); const a = member('amy'); write(a.token); write(a.token);
+  const raw = J(ctx.board_({ board: '1', lang: 'ko' }));
+  assert.strictEqual(raw.avatars.length, 1, '같은 사람 사진은 한 번'); assert.strictEqual(raw.posts[0].author.av, 0); assert(!raw.posts[0].author.avatar);
+  let reads = 0; const orig = ctx.rows_; ctx.rows_ = type => { reads++; return orig(type); };
+  const g1 = J(ctx.doGet({ parameter: { board: '1', lang: 'ko' } })); const r1 = reads;
+  const g2 = J(ctx.doGet({ parameter: { board: '1', lang: 'ko' } }));
+  assert(r1 > 0); assert.strictEqual(reads, r1, '두 번째는 시트를 안 읽음'); assert.deepStrictEqual(g1, g2);
+  ctx.doPost({ postData: { contents: JSON.stringify({ action: 'board_post_status', token: a.token, id: 'P2', op: 'close' }) } });
+  const g3 = J(ctx.doGet({ parameter: { board: '1', lang: 'ko' } }));
+  assert(reads > r1, '글이 바뀌면 다시 읽음'); assert(g3.posts.find(p => p.id === 'P2').closed);
+  J(ctx.doGet({ parameter: { board: '1', lang: 'ko', t: a.token } })); const r3 = reads;
+  J(ctx.doGet({ parameter: { board: '1', lang: 'ko', t: a.token } }));
+  assert(reads > r3, '로그인한 사람 목록은 캐시 안 씀(내 정보·연락처가 들어 있어서)');
+  ctx.rows_ = orig;
 });
 
 console.log(n + ' tests passed');

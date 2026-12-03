@@ -63,7 +63,9 @@ function doPost(e) {
     var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var fn = ACTIONS[data.action];
     if (!fn) return json_({ ok: false, error: 'unknown action' });
-    return json_(fn(data));
+    var res = fn(data);
+    if (res && res.ok && !/^board_(login|find_id|reset_request|resend)$/.test(data.action)) bumpBoard_();
+    return json_(res);
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
@@ -74,7 +76,17 @@ function doPost(e) {
 // 게시판 목록(공개) / 관리 화면(관리자 키)
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.board) return json_(board_(p));
+  if (p.board) {
+    // 로그인 안 한 목록은 5분 캐시(글·댓글·참여 등 무엇이든 바뀌면 바로 지움) → 시트를 안 읽어서 빠름
+    if (!p.t) {
+      var key = 'board:' + langKey_(p.lang), hit = cacheGet_(key);
+      if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+      var txt = JSON.stringify(board_(p));
+      cachePut_(key, txt, BOARD_CACHE_SEC);
+      return ContentService.createTextOutput(txt).setMimeType(ContentService.MimeType.JSON);
+    }
+    return json_(board_(p));
+  }
   if (!isAdmin_(p.key)) return json_({ ok: true, service: 'LoKo.i board' });
   return json_(adminData_());
 }
@@ -158,6 +170,24 @@ function setCell_(type, id, header, value, maxLen) {
   var r = parseInt(String(id).slice(1), 10);
   sheet.getRange(r, c).setNumberFormat('@').setValue(safeCell_(value, maxLen));
 }
+
+/* ───────── 캐시 (CacheService: 값 하나 100KB까지라 잘라서 저장) ───────── */
+var BOARD_CACHE_SEC = 300;
+function cacheGet_(key) {
+  var c = CacheService.getScriptCache(), n = parseInt(c.get(key + ':n'), 10);
+  if (!(n > 0)) return null;
+  var keys = []; for (var i = 0; i < n; i++) keys.push(key + ':' + i);
+  var got = c.getAll(keys), out = '';
+  for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; out += got[keys[j]]; }
+  return out;
+}
+function cachePut_(key, text, sec) {
+  var size = 25000, parts = {}, n = Math.ceil(text.length / size);   // 글자 25,000개 ≈ 최대 75KB(한글 3바이트)
+  if (n > 40) return;                                                 // 너무 크면 캐시 안 함
+  for (var i = 0; i < n; i++) parts[key + ':' + i] = text.slice(i * size, (i + 1) * size);
+  var c = CacheService.getScriptCache(); c.putAll(parts, sec); c.put(key + ':n', String(n), sec);
+}
+function bumpBoard_() { CacheService.getScriptCache().removeAll(['board:ko:n', 'board:en:n', 'board:zh:n']); }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -575,7 +605,25 @@ function board_(params) {
     });
     out.me.cc = cc; out.me.posts = mineIds; out.me.pending = pending; out.me.new_comments = newC;
   }
+  packAvatars_(out);
   return out;
+}
+
+// 같은 사진을 글·댓글마다 되풀이해 보내지 않게: out.avatars 에 한 번씩만 넣고 사람에겐 번호(av)만
+function packAvatars_(out) {
+  var list = [], idx = {};
+  function fix(w) {
+    if (!w || !w.avatar) return;
+    if (!(w.avatar in idx)) { idx[w.avatar] = list.length; list.push(w.avatar); }
+    w.av = idx[w.avatar]; delete w.avatar;
+  }
+  out.posts.forEach(function (p) {
+    fix(p.author);
+    (p.comments || []).forEach(function (c) { fix(c.who); });
+    (p.requests || []).forEach(function (r) { fix(r.who); });
+    (p.members || []).forEach(function (m) { fix(m.who); });
+  });
+  out.avatars = list;
 }
 
 function postOut_(p, byM, applies, mx, lang, today) {

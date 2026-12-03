@@ -227,6 +227,10 @@
   .qlinks .sub button:hover { background: var(--bg-soft); color: var(--accent-ink); }
   .prof .vis { all: unset; cursor: pointer; font-size: 12px; color: var(--ink-3); text-decoration: underline; margin-top: 6px; display: inline-block; }
   .tree { padding: 10px 8px; }
+  .tree .tree-toggle { display: none; width: 100%; align-items: center; gap: 8px; padding: 8px 6px; font: 700 15px var(--font-body); color: var(--ink); background: none; border: 0; cursor: pointer; }
+  .tree .tree-toggle .cnt { margin-left: auto; }
+  .tree .tree-toggle .arr { font-size: 12px; color: var(--ink-3); transition: transform .2s; }
+  .tree.open .tree-toggle .arr { transform: rotate(180deg); }
   .tree h3 { font-size: 12px; color: var(--ink-3); margin: 8px 6px 4px; font-weight: 700; letter-spacing: .3px; }
   .tree h3:first-child { margin-top: 0; }
   .tree button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
@@ -293,10 +297,10 @@
     .cal-mob .cal { border: 0; padding-top: 0; }
     .prof .qlinks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .prof .qlinks > li { flex: 1 1 45%; }
-    .tree { display: flex; gap: 6px; overflow-x: auto; padding: 8px; scrollbar-width: none; }
-    .tree h3 { display: none; }
-    .tree button, .tree button.lv2 { width: auto; flex: none; padding: 6px 10px; border: 1px solid var(--line); white-space: nowrap; }
-    .tree button.lv2::before { display: none; }
+    .tree .tree-toggle { display: flex; }
+    .tree .tree-body { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+    .tree.open .tree-body { display: block; }
+    .tree button { padding: 9px 8px; font-size: 15px; }
     #postView { padding: 14px; }
     #postView dl { grid-template-columns: 88px minmax(0, 1fr); }
   }
@@ -715,27 +719,33 @@
 
   // 왼쪽: 네비게이션 트리 (전체 → 여행인/현지인, 말머리, 내 활동)
   function renderTree() {
-    var nav = document.getElementById('tree'); nav.textContent = ''; nav.className = 'card tree';
-    var posts = data.posts || [];
+    var nav = document.getElementById('tree'); nav.textContent = ''; nav.className = 'card tree' + (state.treeOpen ? ' open' : '');
+    var posts = data.posts || [], body = el('div', 'tree-body'), curLabel = '', curN = 0;
     function node(label, n, cur, fn, lv2, catKey) {
       var b = el('button', lv2 ? 'lv2' : null); b.type = 'button'; b.setAttribute('aria-current', String(!!cur));
       if (catKey) b.appendChild(catNode(catKey)); else b.appendChild(document.createTextNode(label));
       b.appendChild(el('span', 'cnt', String(n)));
-      b.addEventListener('click', function () { fn(); state.page = 1; toList(); });
-      nav.appendChild(b);
+      if (cur) { curLabel = catKey ? t('c_' + catKey) : label; curN = n; }
+      b.addEventListener('click', function () { fn(); state.page = 1; state.treeOpen = false; toList(); });
+      body.appendChild(b);
     }
-    nav.appendChild(el('h3', null, t('board')));
+    body.appendChild(el('h3', null, t('board')));
     node('📋 ' + t('treeAll'), posts.length, state.tab === 'all' && state.cat === 'all', function () { state.tab = 'all'; state.cat = 'all'; });
     node(t('treeT'), posts.filter(function (p) { return p.type === 'traveler'; }).length, state.tab === 'traveler' && state.cat === 'all', function () { state.tab = 'traveler'; state.cat = 'all'; }, true);
     node(t('treeL'), posts.filter(function (p) { return p.type === 'local'; }).length, state.tab === 'local' && state.cat === 'all', function () { state.tab = 'local'; state.cat = 'all'; }, true);
-    nav.appendChild(el('h3', null, t('treeCats')));
+    body.appendChild(el('h3', null, t('treeCats')));
     CATS.forEach(function (c) {
       node('', posts.filter(function (p) { return catsOf(p).indexOf(c[0]) !== -1; }).length, state.cat === c[0], function () { state.cat = c[0]; state.tab = 'all'; }, true, c[0]);
     });
     if (data.me) {
-      nav.appendChild(el('h3', null, t('treeMe')));
+      body.appendChild(el('h3', null, t('treeMe')));
       node('📨 ' + t('mine'), posts.filter(sent).length, state.tab === 'mine', function () { state.tab = 'mine'; state.cat = 'all'; });
     }
+    // 휴대폰: 지금 보고 있는 메뉴 + ▼ 를 누르면 세로 목록이 펼쳐짐
+    var tg = el('button', 'tree-toggle'); tg.type = 'button'; tg.setAttribute('aria-expanded', String(!!state.treeOpen));
+    tg.appendChild(document.createTextNode(curLabel.indexOf('📋') === 0 ? curLabel : '📂 ' + curLabel)); tg.appendChild(el('span', 'cnt', String(curN))); tg.appendChild(el('span', 'arr', '▼'));
+    tg.addEventListener('click', function () { state.treeOpen = !state.treeOpen; nav.classList.toggle('open', state.treeOpen); tg.setAttribute('aria-expanded', String(state.treeOpen)); });
+    nav.appendChild(tg); nav.appendChild(body);
   }
 
   // 오른쪽: 작은 달력 — 날짜를 누르면 그날 동행 글만

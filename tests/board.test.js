@@ -146,8 +146,12 @@ t('신청서 제출: 개인 링크 토큰을 서버가 만들고, 보낸 토큰�
   ctx.getSheet_ = type => ({ getLastColumn: () => 3, getLastRow: () => 1,
     getRange: () => ({ getValues: () => [['submitted_at', 'status', 'name']], setValue() { return this; }, setFontWeight() { return this; }, setNumberFormat() { return this; }, setValues: v => saved.push(v[0]) }) });
   const out = ctx.doPost({ postData: { contents: JSON.stringify({ form_type: 'traveler', name: 'A', board_token: 'hacked', note_ko: 'spam', details_ko: 'spam' }) } });
+  assert.strictEqual(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'nope', token: 'x' }) } }).error, 'unknown action');
+  assert.strictEqual(ctx.doPost({ postData: { contents: JSON.stringify({ name: 'no form type' }) } }).error, 'form_type');
+  const nSaved = saved.length;
   ctx.getSheet_ = realGet;
   assert(out.ok && /^uuid/.test(out.token) && out.token.length >= 20, JSON.stringify(out));
+  assert.strictEqual(saved.length, 1, '모르는 요청은 저장 안 됨');
   assert(!JSON.stringify(saved).includes('hacked') && !JSON.stringify(saved).includes('spam'));
 });
 

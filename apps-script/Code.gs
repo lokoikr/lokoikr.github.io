@@ -50,6 +50,8 @@ function doPost(e) {
     if (data.action === 'board_close') return json_(boardClose_(data));
     if (data.action === 'board_meet') return json_(boardMeet_(data));
     if (data.action === 'board_meet_answer') return json_(boardMeetAnswer_(data));
+    if (data.action) return json_({ ok: false, error: 'unknown action' }); // 모르는 요청이 신청서로 저장되지 않게
+    if (data.form_type !== 'traveler' && data.form_type !== 'local') return json_({ ok: false, error: 'form_type' });
     var type = data.form_type === 'local' ? 'local' : 'traveler';
     if (data.website) return json_({ ok: true }); // 봇 차단용 숨은 칸
 

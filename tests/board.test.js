@@ -26,7 +26,7 @@ function reset() {
   lo.find(r => r.id === 'L1').board_note = '남포동 돼지국밥 단골집 알려 드려요. 카톡 jieun99';
   lo.find(r => r.id === 'L3').board_public = 'No (내림)';
   Object.entries(TOK).forEach(([id, tok]) => (id[0] === 'T' ? tr : lo).find(r => r.id === id).board_token = tok);
-  sheet = { traveler: tr, local: lo, apply: [], comment: [] }; writes = []; appended = [];
+  sheet = { traveler: tr, local: lo, apply: [], comment: [], meet: [] }; writes = []; appended = [];
 }
 ctx.rows_ = type => sheet[type];
 ctx.setCell_ = (type, id, h, v) => { writes.push([type, id, h, v]); sheet[type].find(r => r.id === id)[h] = v; };
@@ -259,6 +259,70 @@ t('신청서로 매너 점수를 올릴 수 없음 (manner_adj 무시), 닉네�
   assert(!j.includes('99') || !head.includes('manner_adj'), j);
   assert(!head.includes('manner_adj'), head.join());
   assert(row.includes('Jay') && !j.includes('jay.busan'), j);
+});
+
+t('모집 마감: 글은 남고(closed), 같이 해요·댓글·약속 막힘, 글쓴이 답글은 됨, 다시 모집', () => {
+  reset();
+  assert(ctx.boardClose_({ token: TOK.T1, close: true }).ok);
+  const p = posts().find(p => p.id === 'T1'); assert.strictEqual(p.closed, true, '게시판에 남음');
+  assert.strictEqual(ctx.boardApply_({ token: TOK.L1, post_id: 'T1', message: 'hi' }).error, 'closed');
+  assert.strictEqual(ctx.boardComment_({ token: TOK.L1, post_id: 'T1', text: 'hi' }).error, 'closed');
+  assert(ctx.boardComment_({ token: TOK.T1, post_id: 'T1', text: 'Thanks all, closed!' }).ok, '글쓴이 답글');
+  assert.strictEqual(board({ board: '1', t: TOK.L1 }).me.fit.T1, 'closed');
+  assert.strictEqual(board({ board: '1', t: TOK.T1 }).me.closed, true);
+  ctx.boardClose_({ token: TOK.T1, close: false });
+  assert(!posts().find(p => p.id === 'T1').closed);
+  assert.strictEqual(ctx.boardClose_({ token: 'nope_nope_nope_nope_nope', close: true }).error, 'invalid');
+});
+
+t('약속 제안: 날짜(여행 기간 안)·시간(07~21시)·안전한 장소·조건 맞음, 두 사람만 봄', () => {
+  reset();
+  const base = { token: TOK.L1, post_id: 'T1', date: '2026-12-05', time: '14:00', place: '남포동 할매국밥 앞', note: '카톡 jieun99 국밥 먹고 국제시장!' };
+  const r = ctx.boardMeet_(base); assert(r.ok, JSON.stringify(r));
+  const m = appended[0];
+  assert.deepStrictEqual([m.id[0], m.status, m.from_id, m.to_id, m.date, m.time], ['M', '제안', 'L1', 'T1', '2026-12-05', '14:00']);
+  assert(!/jieun99/.test(m.note));
+  assert.strictEqual(ctx.boardMeet_(base).error, 'pending', '같은 제안 중복');
+  assert.strictEqual(ctx.boardMeet_({ ...base, date: '2026-12-20' }).error, 'bad_date', '여행 기간 밖');
+  assert.strictEqual(ctx.boardMeet_({ ...base, date: '2026-11-30' }).error, 'bad_date', '지난 날짜');
+  assert.strictEqual(ctx.boardMeet_({ ...base, time: '22:30' }).error, 'bad_time');
+  assert.strictEqual(ctx.boardMeet_({ ...base, time: '06:00' }).error, 'bad_time');
+  assert.strictEqual(ctx.boardMeet_({ ...base, date: '2026-12-06', place: 'my hotel lobby' }).error, 'unsafe');
+  assert.strictEqual(ctx.boardMeet_({ ...base, date: '2026-12-06', place: '우리집 근처' }).error, 'unsafe');
+  assert.strictEqual(ctx.boardMeet_({ ...base, date: '2026-12-06', place: 'x' }).error, 'bad_place');
+  assert.strictEqual(ctx.boardMeet_({ ...base, token: TOK.T2 }).error, 'same');
+  assert.strictEqual(ctx.boardMeet_({ ...base, token: TOK.L6 }).error, 'unverified');
+  assert.strictEqual(ctx.boardMeet_({ ...base, token: TOK.L2, post_id: 'T3' }).error, 'fit', '언어·성별 안 맞음');
+  // 두 사람만 봄
+  const t1 = board({ board: '1', t: TOK.T1 }).me.meets, l1 = board({ board: '1', t: TOK.L1 }).me.meets, l2 = board({ board: '1', t: TOK.L2 }).me.meets;
+  assert.deepStrictEqual([t1.length, t1[0].dir, l1.length, l1[0].dir, l2.length], [1, 'in', 1, 'out', 0]);
+  assert(!/김지은|jieun|Jieun/.test(JSON.stringify(t1)), JSON.stringify(t1));
+  assert(!JSON.stringify(board({ board: '1' })).includes('할매국밥'), '공개 게시판엔 안 보임');
+});
+
+t('글쓴이 → 댓글 단 사람에게 약속 제안, 수락하면 확정·같이 해요 시트·자동 모집 마감, 거절·취소', () => {
+  reset();
+  ctx.boardComment_({ token: TOK.L1, post_id: 'T1', text: '국밥 좋아해요!' });
+  const cid = appended[0].id;
+  assert.strictEqual(ctx.boardMeet_({ token: TOK.T1, post_id: 'T1', to_comment: 'C999', date: '2026-12-05', time: '12:00', place: 'Nampo station exit 1' }).error, 'closed');
+  const r = ctx.boardMeet_({ token: TOK.T1, post_id: 'T1', to_comment: cid, date: '2026-12-05', time: '12:00', place: 'Nampo station exit 1' });
+  assert(r.ok, JSON.stringify(r));
+  const mid = sheet.meet[0].id;
+  assert.deepStrictEqual([sheet.meet[0].from_id, sheet.meet[0].to_id], ['T1', 'L1']);
+  assert.strictEqual(ctx.boardMeetAnswer_({ token: TOK.T1, meet_id: mid, answer: 'accept' }).error, 'invalid', '제안한 사람은 수락 못 함');
+  assert.strictEqual(ctx.boardMeetAnswer_({ token: TOK.L2, meet_id: mid, answer: 'accept' }).error, 'invalid', '남은 수락 못 함');
+  assert(ctx.boardMeetAnswer_({ token: TOK.L1, meet_id: mid, answer: 'accept' }).ok);
+  assert.strictEqual(sheet.meet[0].status, '확정');
+  const ap = sheet.apply[0]; assert.deepStrictEqual([ap.status, ap.from_id, ap.to_id], ['약속 확정', 'T1', 'L1']);
+  assert(/2026-12-05 12:00/.test(ap.message));
+  assert.strictEqual(posts().find(p => p.id === 'T1').closed, true, '자동 모집 마감');
+  assert(ctx.boardMeetAnswer_({ token: TOK.T1, meet_id: mid, answer: 'cancel' }).ok); assert.strictEqual(sheet.meet[0].status, '취소');
+  // 거절
+  reset();
+  ctx.boardMeet_({ token: TOK.L1, post_id: 'T1', date: '2026-12-06', time: '10:00', place: 'Gwangalli beach' });
+  assert(ctx.boardMeetAnswer_({ token: TOK.T1, meet_id: sheet.meet[0].id, answer: 'decline' }).ok);
+  assert.strictEqual(sheet.meet[0].status, '거절'); assert(!posts().find(p => p.id === 'T1').closed);
+  assert.strictEqual(ctx.boardMeetAnswer_({ token: TOK.T1, meet_id: sheet.meet[0].id, answer: 'accept' }).error, 'invalid', '거절 뒤 수락 불가');
 });
 
 console.log(n + ' tests passed');

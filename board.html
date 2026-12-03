@@ -142,7 +142,7 @@
   .msg-err { background: #FDECEC; color: var(--danger); border-radius: 12px; padding: 12px; font-weight: 600; margin-top: 10px; }
   /* 댓글 */
   .cmt-n { flex: none; color: #D9480F; font-weight: 700; font-size: 12px; }
-  .cmts { border-top: 2px solid #050A34; margin-top: 18px; padding-top: 12px; }
+  .cmts { border-top: 2px solid #050A34; margin-top: 18px; padding: 12px 0 0; }
   .cmts h3 { font-size: 16px; margin: 0 0 8px; }
   .cmts h3 b { color: #D9480F; }
   .cmts ul { list-style: none; margin: 0 0 12px; padding: 0; }
@@ -167,6 +167,36 @@
   .mh { flex: none; display: inline-flex; align-items: center; gap: 2px; font: 800 12px Inter, sans-serif; }
   .mh svg { width: 13px; height: 13px; }
   .mh.m0 { color: #0B3FB0; } .mh.m1 { color: #085CF0; } .mh.m2 { color: #3C9BFF; } .mh.m3 { color: #F06595; } .mh.m4 { color: #F03E3E; } .mh.m5 { color: #C92A2A; }
+  /* 마감·약속 */
+  .rows li.closed .row { background: #FAFAFB; }
+  .rows li.closed .tt, .rows li.closed .nick, .rows li.closed .c-no, .rows li.closed .c-when, .rows li.closed .c-date, .rows li.closed .m2 { color: #A3A8B4 !important; }
+  .rows li.closed .cat, .rows li.closed .grp, .rows li.closed .cmt-n { color: #B4B9C4 !important; }
+  .rows li.closed .fl, .rows li.closed .mh, .rows li.closed .kind, .rows li.closed .nw { filter: grayscale(1); opacity: .55; }
+  .rows li.closed .row:hover .tt { text-decoration: none; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chk input { width: 16px; height: 16px; }
+  .closed-banner { background: #F1F3F5; color: #6B7280; border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; margin: 0 0 12px; }
+  .own-act { display: flex; gap: 8px; margin: 0 0 12px; }
+  .meets { border-top: 2px solid #050A34; margin-top: 18px; padding: 12px 0 0; }
+  .meets h3 { font-size: 16px; margin: 0 0 8px; }
+  .mt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; }
+  .mt.c { border-color: #F03E3E; background: #FFF5F5; }
+  .mt.dead { opacity: .55; }
+  .mt-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+  .mt-h .dir { color: var(--ink-3); font-weight: 600; }
+  .mt-h .ms { margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: var(--bg-soft); color: var(--ink-2); }
+  .mt.c .ms { background: #F03E3E; color: #fff; }
+  .mt-b { font-size: 15px; margin: 6px 0 0; line-height: 1.5; }
+  .mt-b b { font-weight: 700; }
+  .mt-act { display: flex; gap: 8px; margin-top: 8px; }
+  .mt-act .btn { flex: 1 1 0; }
+  .mform { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .mform label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .mform .full { grid-column: 1 / -1; }
+  .mform input, .mform select { font: 15px var(--font-body); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; min-height: 42px; width: 100%; background: #fff; }
+  .mform .btns { grid-column: 1 / -1; display: flex; gap: 8px; }
+  .mform .btns .btn { flex: 1 1 0; }
+  .meets .hint { font-size: 12px; color: var(--ink-3); margin: 6px 0 0; }
 </style>
 </head>
 <body>
@@ -202,6 +232,12 @@
   'use strict';
   var T = {
     ko: {
+      closeBtn: '모집 마감', reopenBtn: '다시 모집', closeAsk: '모집을 마감할까요? 글은 게시판에 회색으로 남아요.', closedNote: '모집이 마감된 글이에요.', openOnly: '모집중만',
+      meetT: '약속', meetPropose: '📅 약속 제안하기', meetTo: '약속 제안', meetDate: '날짜', meetTime: '시작 시간', meetPlace: '만날 곳', meetPlacePh: '예: 남포역 1번 출구 (숙소·집은 안 돼요)', meetNote: '한마디', meetNotePh: '예: 국밥 먹고 국제시장 걸어요', meetSend: '제안 보내기', meetClose: '닫기',
+      meetHint: '약속은 공개 게시판에 안 보이고 두 사람과 LoKo.i만 봐요. 상대가 수락하면 @lokoi.kr이 인스타 단체 DM으로 연결해 드려요.', meetIn: '받은 제안', meetOut: '보낸 제안', ms_p: '답 기다리는 중', ms_c: '약속 확정', ms_d: '거절됨', ms_x: '취소됨',
+      accept: '수락', decline: '거절', cancelMeet: '약속 취소', cancelAsk: '약속을 취소할까요?', declineAsk: '이 제안을 거절할까요?', acceptAsk: '이 약속을 수락할까요? 수락하면 글은 모집 마감돼요.',
+      meetOk: '약속 확정! @lokoi.kr이 인스타 단체 DM으로 두 분을 연결해 드려요.', meetSent: '제안을 보냈어요. 상대가 수락하면 게시판 위에 알려 드려요.', meetPending: '약속 제안 {n}건', meetWith: '{n}님과',
+      bad_date: '여행 기간 안의 날짜로 골라 주세요.', bad_time: '시작 시간은 오전 7시~오후 9시 사이로 해 주세요 (밤 10시 전 마무리).', bad_place: '만날 곳을 적어 주세요.', unsafe: '숙소·집·술집이 아닌 공개된 장소로 정해 주세요.', pending: '이미 보낸 제안이 있어요. 답을 기다려 주세요.',
       mannerT: '매너 하트 {n} — 50에서 시작해요. 약속을 잘 지키면 올라가 빨개지고, 신고·노쇼가 있으면 내려가 파래져요.', n4: '닉네임 옆 하트는 매너 지수예요. 50에서 시작해서 연결이 잘 끝나면 올라가고(빨강), 신고·노쇼가 있으면 내려가요(파랑).', sortRec: '추천순',
       cmt: '댓글', cmtPh: '궁금한 점을 물어보세요. 예: 오후 3시도 괜찮아요?', cmtHint: '상대 언어로 번역돼요. 연락처는 자동으로 지워져요. 실제 연결은 "같이 해요"로 해요.', cmtSend: '등록', cmtNone: '아직 댓글이 없어요. 첫 댓글을 남겨 보세요.', cmtNeed: '댓글은 신청서를 낸 사람만 쓸 수 있어요.', cmtSame: '여행인 글에는 현지인이, 현지인 글에는 여행인이 댓글을 달 수 있어요. 글쓴이는 답글을 달 수 있어요.', author: '글쓴이', hideC: '숨기기', delC: '삭제', report: '신고', reported: '신고함', hideCAsk: '이 댓글을 숨길까요?', delCAsk: '내 댓글을 지울까요?', reportAsk: '이 댓글을 신고할까요? 신고가 쌓이면 숨겨져요.', blocked: '이성 만남·데이트 목적의 표현은 쓸 수 없어요.', limit: '오늘은 댓글을 더 쓸 수 없어요.', empty: '내용을 적어 주세요.', newCmt: '내 글에 댓글 {n}개', seeMine: '내 글 보기', cmtMine: '내 댓글',
       title: '부산 동행·모임 게시판', sub: '여행인과 부산 현지인이 같이 할 사람을 구해요. 서로 "같이 해요"가 되면 @lokoi.kr이 무료로 연결해 드려요.',
@@ -235,6 +271,12 @@
       people: '{n}명', busan: '부산', from_x: '{c} 출신', hideAsk: '내 글을 게시판에서 내릴까요?'
     },
     en: {
+      closeBtn: 'Close post', reopenBtn: 'Reopen', closeAsk: 'Close this post? It stays on the board in grey.', closedNote: 'This post is closed.', openOnly: 'Open only',
+      meetT: 'Meetups', meetPropose: '📅 Propose a meetup', meetTo: 'Propose meetup', meetDate: 'Date', meetTime: 'Start time', meetPlace: 'Meeting spot', meetPlacePh: 'e.g. Nampo Station exit 1 (no homes or hotels)', meetNote: 'Note', meetNotePh: 'e.g. Pork soup, then a walk in Gukje Market', meetSend: 'Send proposal', meetClose: 'Close',
+      meetHint: 'Meetups are not shown on the public board, only to the two of you and LoKo.i. If they accept, @lokoi.kr connects you in an Instagram group DM.', meetIn: 'Received', meetOut: 'Sent', ms_p: 'Waiting for reply', ms_c: 'Confirmed', ms_d: 'Declined', ms_x: 'Cancelled',
+      accept: 'Accept', decline: 'Decline', cancelMeet: 'Cancel meetup', cancelAsk: 'Cancel this meetup?', declineAsk: 'Decline this proposal?', acceptAsk: 'Accept this meetup? Your post will be closed.',
+      meetOk: 'Confirmed! @lokoi.kr will connect you both in an Instagram group DM.', meetSent: 'Proposal sent. We’ll show it at the top of the board when they reply.', meetPending: '{n} meetup proposals', meetWith: 'with {n}',
+      bad_date: 'Please pick a date within the trip.', bad_time: 'Please start between 7 am and 9 pm (wrap up by 10 pm).', bad_place: 'Please add a meeting spot.', unsafe: 'Please pick a public place, not a home, hotel or bar.', pending: 'You already sent a proposal. Please wait for a reply.',
       mannerT: 'Manner heart {n}. Everyone starts at 50. It goes up (red) when meetups go well and down (blue) with reports or no-shows.', n4: 'The heart next to each nickname is a manner score. It starts at 50, goes up (red) after good meetups and down (blue) with reports or no-shows.', sortRec: 'Recommended',
       cmt: 'Comments', cmtPh: 'Ask a question. e.g. Is 3 pm okay too?', cmtHint: 'We translate it for them. Contact details are removed. To actually meet, use "Let’s go".', cmtSend: 'Post', cmtNone: 'No comments yet. Be the first.', cmtNeed: 'Only people who have signed up can comment.', cmtSame: 'Locals comment on travelers’ posts and travelers on locals’ posts. The poster can reply.', author: 'Poster', hideC: 'Hide', delC: 'Delete', report: 'Report', reported: 'Reported', hideCAsk: 'Hide this comment?', delCAsk: 'Delete your comment?', reportAsk: 'Report this comment? It is hidden after a few reports.', blocked: 'Dating or romance-related messages are not allowed.', limit: 'You’ve reached today’s comment limit.', empty: 'Please write something.', newCmt: '{n} comments on your post', seeMine: 'Open my post', cmtMine: 'Mine',
       title: 'Busan buddy board', sub: 'Travelers and Busan locals looking for people to do things with. When both say "Let’s go", @lokoi.kr connects you, for free.',
@@ -268,6 +310,12 @@
       people: '{n} ppl', busan: 'Busan', from_x: 'from {c}', hideAsk: 'Hide your post from the board?'
     },
     zh: {
+      closeBtn: '截止徵求', reopenBtn: '重新徵求', closeAsk: '要截止徵求嗎？貼文會以灰色留在留言板上。', closedNote: '這篇貼文已截止徵求。', openOnly: '只看徵求中',
+      meetT: '約定', meetPropose: '📅 提議見面', meetTo: '提議見面', meetDate: '日期', meetTime: '開始時間', meetPlace: '見面地點', meetPlacePh: '例：南浦站 1 號出口（不可約住處或飯店）', meetNote: '想說的話', meetNotePh: '例：吃豬肉湯飯，再逛國際市場', meetSend: '送出提議', meetClose: '關閉',
+      meetHint: '約定不會顯示在公開留言板上，只有你們兩位和 LoKo.i 看得到。對方接受後，@lokoi.kr 會用 Instagram 群組私訊幫你們牽線。', meetIn: '收到的提議', meetOut: '送出的提議', ms_p: '等待回覆', ms_c: '約定成立', ms_d: '已婉拒', ms_x: '已取消',
+      accept: '接受', decline: '婉拒', cancelMeet: '取消約定', cancelAsk: '要取消這個約定嗎？', declineAsk: '要婉拒這個提議嗎？', acceptAsk: '要接受這個約定嗎？接受後貼文會截止徵求。',
+      meetOk: '約定成立！@lokoi.kr 會用 Instagram 群組私訊幫你們牽線。', meetSent: '已送出提議。對方回覆後會顯示在留言板上方。', meetPending: '{n} 個見面提議', meetWith: '與 {n}',
+      bad_date: '請選旅行期間內的日期。', bad_time: '請在上午 7 點到晚上 9 點之間開始（晚上 10 點前結束）。', bad_place: '請填寫見面地點。', unsafe: '請選公開場所，不要約住處、飯店或酒吧。', pending: '你已經送出提議了，請等待回覆。',
       mannerT: '禮貌愛心 {n}。大家從 50 開始，見面順利會上升（變紅），被檢舉或放鳥會下降（變藍）。', n4: '暱稱旁的愛心是禮貌指數。從 50 開始，見面順利會上升（紅色），被檢舉或放鳥會下降（藍色）。', sortRec: '推薦',
       cmt: '留言', cmtPh: '有問題可以問喔。例：下午 3 點也可以嗎？', cmtHint: '我們會翻譯給對方。聯絡方式會自動刪除。要見面請按「一起去」。', cmtSend: '送出', cmtNone: '還沒有留言，來留第一則吧。', cmtNeed: '報名後才能留言。', cmtSame: '在地人可以在旅人的貼文留言，旅人可以在在地人的貼文留言。發文者可以回覆。', author: '發文者', hideC: '隱藏', delC: '刪除', report: '檢舉', reported: '已檢舉', hideCAsk: '要隱藏這則留言嗎？', delCAsk: '要刪除你的留言嗎？', reportAsk: '要檢舉這則留言嗎？累積檢舉後會被隱藏。', blocked: '不能發表約會或交往目的的內容。', limit: '今天的留言數已達上限。', empty: '請輸入內容。', newCmt: '你的貼文有 {n} 則留言', seeMine: '看我的貼文', cmtMine: '我的',
       title: '釜山揪團留言板', sub: '旅人和釜山在地人在這裡找一起玩的夥伴。雙方都按「一起去」後，@lokoi.kr 會免費幫你們牽線。',
@@ -463,7 +511,7 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(p.posted || ''); if (!m) return '';
     return p.posted === todayStr() ? t('today') : m[2] + '.' + m[3];
   }
-  function closedOf(p) { return p.type === 'traveler' && (p.leave || p.preferred_date) && (p.leave || p.preferred_date) < todayStr(); }
+  function closedOf(p) { return !!p.closed || !!(p.type === 'traveler' && (p.leave || p.preferred_date) && (p.leave || p.preferred_date) < todayStr()); }
   function catNode(c) { return el('span', 'cat ' + c, t('c_' + c)); }
 
   function writeButtons(box) {
@@ -493,6 +541,12 @@
     if (me.nick) { var mn = el('span', 'c-who'); mn.appendChild(el('span', 'nick', me.nick)); mn.appendChild(heartNode(me.manner)); bar.appendChild(mn); }
     var info = !me.verified ? t('meUnverified') : me.public ? t('mePublic') : t('mePrivate');
     bar.appendChild(el('span', 'grow', info));
+    var pend = (me.meets || []).filter(function (m) { return m.dir === 'in' && m.status === '제안'; });
+    if (pend.length) {
+      var pb = el('button', 'btn btn-primary btn-sm', '📅 ' + t('meetPending', { n: pend.length })); pb.type = 'button';
+      pb.addEventListener('click', function () { var q = (data.posts || []).filter(function (x) { return x.id === pend[0].post_id; })[0]; if (q) open(q); });
+      bar.appendChild(pb);
+    }
     if (me.new_comments) {
       var nb = el('button', 'btn btn-primary btn-sm', t('newCmt', { n: me.new_comments })); nb.type = 'button';
       nb.addEventListener('click', function () { var q = (data.posts || []).filter(function (x) { return x.id === me.id; })[0]; if (q) open(q); });
@@ -544,6 +598,9 @@
       so.value = state.sort; so.addEventListener('change', function () { state.sort = so.value; state.page = 1; drawList(); });
       tool.appendChild(so);
     }
+    var oc = el('label', 'chk'), ob = el('input'); ob.type = 'checkbox'; ob.checked = !!state.openOnly;
+    ob.addEventListener('change', function () { state.openOnly = ob.checked; state.page = 1; drawList(); });
+    oc.appendChild(ob); oc.appendChild(document.createTextNode(t('openOnly'))); tool.appendChild(oc);
     tool.appendChild(el('span', 'sp'));
     var sw = el('div', 'search'), si = el('input'); si.type = 'search'; si.placeholder = t('search'); si.setAttribute('aria-label', t('search')); si.value = state.q;
     si.addEventListener('input', function () { state.q = si.value.trim(); state.page = 1; drawList(); });
@@ -577,6 +634,7 @@
     var q = state.q.toLowerCase();
     var rows = (data.posts || []).filter(function (p) {
       if (state.cat !== 'all' && catsOf(p).indexOf(state.cat) === -1) return false;
+      if (state.openOnly && closedOf(p)) return false;
       if (state.tab === 'traveler' || state.tab === 'local') { if (p.type !== state.tab) return false; }
       if (state.tab === 'mine' && !sent(p)) return false;
       if (!q) return true;
@@ -588,8 +646,8 @@
     if (!rows.length) { ul.appendChild(el('li', 'empty', state.q ? t('noHit') : state.tab === 'mine' ? t('noneMine') : t('none'))); return; }
     var pages = Math.ceil(rows.length / PER); if (state.page > pages) state.page = pages;
     rows.slice((state.page - 1) * PER, state.page * PER).forEach(function (p) {
-      var li = el('li'), b = el('button', 'row'); b.type = 'button';
       var c = mainCat(p), f = fitOf(p), closed = closedOf(p);
+      var li = el('li', closed ? 'closed' : null), b = el('button', 'row'); b.type = 'button';
       b.appendChild(el('span', 'c-no', String(p._no || '')));
       var cc = el('span', 'c-cat'); cc.appendChild(catNode(c)); b.appendChild(cc);
       var ct = el('span', 'c-title');
@@ -641,6 +699,12 @@
     var h = el('h2'); h.id = 'dtTitle';
     catsOf(p).forEach(function (c) { h.appendChild(catNode(c)); });
     h.appendChild(el('span', null, title(p))); body.appendChild(h);
+    if (closedOf(p)) body.appendChild(el('p', 'closed-banner', t('closedNote')));
+    if (isMine(p)) {
+      var oa = el('div', 'own-act'), cb = el('button', 'btn btn-line btn-sm', p.closed ? t('reopenBtn') : t('closeBtn')); cb.type = 'button';
+      cb.addEventListener('click', function () { setClosed(!p.closed, p.id); });
+      oa.appendChild(cb); body.appendChild(oa);
+    }
     if (p.note && p.note_src && p.note !== p.note_src) {
       var o = el('details', 'orig'); o.appendChild(el('summary', null, t('autoTr') + ' ' + t('orig'))); o.appendChild(el('p', null, p.note_src)); body.appendChild(o);
     }
@@ -656,6 +720,7 @@
     body.appendChild(dl);
     body.appendChild(joinBox(p));
     if (demo || p.comments) body.appendChild(commentBox(p)); // 댓글을 지원하는 서버일 때만
+    if (data.me && (demo || data.me.meets)) body.appendChild(meetBox(p));
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
   }
 
@@ -682,11 +747,17 @@
       if (c.mine) act.appendChild(cmBtn(t('delC'), t('delCAsk'), 'board_comment_hide', c, p));
       else if (meId && meId === p.id) act.appendChild(cmBtn(t('hideC'), t('hideCAsk'), 'board_comment_hide', c, p));
       if (meId && !c.mine) act.appendChild(c.reported ? el('span', null, t('reported')) : cmBtn(t('report'), t('reportAsk'), 'board_comment_report', c, p));
+      if (meId && meId === p.id && !c.mine && !c.author && !p.closed && c.who && c.who.type !== p.type) {
+        var mb = el('button', null, '📅 ' + t('meetTo')); mb.type = 'button';
+        mb.addEventListener('click', function () { var box = li.querySelector('.mform'); if (box) { box.remove(); return; } li.appendChild(meetForm(p, c)); });
+        act.appendChild(mb);
+      }
       if (act.childNodes.length) li.appendChild(act);
       ul.appendChild(li);
     });
     box.appendChild(ul);
     var why = !data.me ? 'cmtNeed' : demo ? (p.type === data.me.type && p.id !== data.me.id ? 'same' : 'ok') : data.me.cc ? (data.me.cc[p.id] || 'closed') : 'closed';
+    if (closedOf(p) && !isMine(p)) why = 'closedNote';
     if (why !== 'ok') { box.appendChild(el('p', 'msg-info', t(why === 'same' ? 'cmtSame' : why))); return box; }
     var f = el('div', 'cm-form'), ta = el('textarea'), b = el('button', null, t('cmtSend'));
     ta.maxLength = 300; ta.placeholder = t('cmtPh'); ta.setAttribute('aria-label', t('cmt')); b.type = 'button';
@@ -728,9 +799,96 @@
     return { type: data.me.type, nick: data.me.nick, manner: data.me.manner, country: mp.country, resident_type: mp.resident_type, nationality: mp.nationality, age_range: mp.age_range };
   }
 
+  // 모집 마감 / 다시 모집 (내 글)
+  function setClosed(close, postId) {
+    if (close && !window.confirm(t('closeAsk'))) return;
+    if (demo) { (data.posts || []).forEach(function (q) { if (q.id === postId) q.closed = close; }); data.me.closed = close; render(); var q0 = (data.posts || []).filter(function (q) { return q.id === postId; })[0]; if (q0) open(q0); return; }
+    post({ action: 'board_close', token: token, close: close }).then(function (r) { if (r.ok) reload(postId); });
+  }
+  var MS = { '제안': 'ms_p', '확정': 'ms_c', '거절': 'ms_d', '취소': 'ms_x' };
+  // 약속: 이 글에서 나와 관련된 약속 + 제안하기
+  function meetBox(p) {
+    var box = el('section', 'meets'), mine = (data.me.meets || []).filter(function (m) { return m.post_id === p.id; });
+    box.appendChild(el('h3', null, t('meetT')));
+    mine.slice().reverse().forEach(function (m) { box.appendChild(meetCard(m, p)); });
+    var why = demo ? (p.type === data.me.type && p.id !== data.me.id ? 'same' : 'ok') : (data.me.cc && data.me.cc[p.id]) || 'closed';
+    var canPropose = !isMine(p) && !closedOf(p) && why === 'ok' && !mine.some(function (m) { return m.dir === 'out' && m.status === '제안'; });
+    if (canPropose) {
+      var b = el('button', 'btn btn-primary', t('meetPropose')); b.type = 'button'; b.style.width = '100%';
+      b.addEventListener('click', function () { b.replaceWith(meetForm(p, null)); });
+      box.appendChild(b);
+    } else if (!mine.length) return el('span');
+    box.appendChild(el('p', 'hint', t('meetHint')));
+    return box;
+  }
+  function meetCard(m, p) {
+    var c = el('div', 'mt' + (m.status === '확정' ? ' c' : /거절|취소/.test(m.status) ? ' dead' : ''));
+    var h = el('div', 'mt-h'); h.appendChild(el('span', 'dir', t(m.dir === 'in' ? 'meetIn' : 'meetOut')));
+    h.appendChild(whoNode(m.other || {}, false)); h.appendChild(el('span', 'ms', t(MS[m.status] || 'ms_p'))); c.appendChild(h);
+    var b = el('p', 'mt-b'); b.appendChild(el('b', null, '📅 ' + fmtDate(m.date) + ' ' + m.time)); b.appendChild(document.createElement('br'));
+    b.appendChild(document.createTextNode('📍 ' + m.place)); if (m.note) { b.appendChild(document.createElement('br')); b.appendChild(document.createTextNode('💬 ' + m.note)); }
+    c.appendChild(b);
+    if (m.status === '확정') c.appendChild(el('p', 'msg-ok', t('meetOk'))), c.lastChild.style.marginTop = '8px';
+    var act = el('div', 'mt-act');
+    if (m.dir === 'in' && m.status === '제안') { act.appendChild(meetBtn(t('accept'), t('acceptAsk'), 'accept', m, p, 'btn btn-primary btn-sm')); act.appendChild(meetBtn(t('decline'), t('declineAsk'), 'decline', m, p, 'btn btn-line btn-sm')); }
+    else if (/^(제안|확정)$/.test(m.status)) act.appendChild(meetBtn(t('cancelMeet'), t('cancelAsk'), 'cancel', m, p, 'btn btn-line btn-sm'));
+    if (act.childNodes.length) c.appendChild(act);
+    return c;
+  }
+  function meetBtn(label, ask, answer, m, p, cls) {
+    var b = el('button', cls, label); b.type = 'button';
+    b.addEventListener('click', function () {
+      if (!window.confirm(ask)) return;
+      b.disabled = true;
+      if (demo) {
+        m.status = answer === 'accept' ? '확정' : answer === 'decline' ? '거절' : '취소';
+        if (answer === 'accept') { p.closed = true; if (isMine(p)) data.me.closed = true; }
+        render(); open(p); return;
+      }
+      post({ action: 'board_meet_answer', token: token, meet_id: m.id, answer: answer }).then(function (r) { if (r.ok) reload(p.id); else { b.disabled = false; window.alert(t(r.error || 'sendFail')); } });
+    });
+    return b;
+  }
+  // 약속 제안 양식 (c가 있으면 글쓴이 → 그 댓글 단 사람)
+  function meetForm(p, c) {
+    var f = el('div', 'mform');
+    var trav = p.type === 'traveler' ? p : ((data.posts || []).filter(function (q) { return q.id === (data.me && data.me.id); })[0] || {});
+    var lo = [todayStr(), trav.arrive || ''].sort().pop(), hi = trav.leave || '';
+    var dl = el('label', null, t('meetDate')), di = el('input'); di.type = 'date'; di.min = lo; if (hi) di.max = hi; di.value = trav.preferred_date && trav.preferred_date >= lo ? trav.preferred_date : lo; dl.appendChild(di);
+    var tl = el('label', null, t('meetTime')), ts = el('select');
+    for (var h = 7; h <= 21; h++) ['00', '30'].forEach(function (mm) { if (h === 21 && mm === '30') return; var v0 = (h < 10 ? '0' : '') + h + ':' + mm, o = el('option', null, v0); o.value = v0; ts.appendChild(o); });
+    ts.value = '14:00'; tl.appendChild(ts);
+    var pl = el('label', 'full', t('meetPlace')), pi = el('input'); pi.maxLength = 60; pi.placeholder = t('meetPlacePh'); pl.appendChild(pi);
+    var nl = el('label', 'full', t('meetNote')), ni = el('input'); ni.maxLength = 200; ni.placeholder = t('meetNotePh'); nl.appendChild(ni);
+    var err = el('p', 'msg-err full'); err.hidden = true;
+    var btns = el('div', 'btns'), send = el('button', 'btn btn-primary', t('meetSend')), cancel = el('button', 'btn btn-line', t('meetClose'));
+    send.type = cancel.type = 'button';
+    cancel.addEventListener('click', function () { open(p); });
+    send.addEventListener('click', function () {
+      var place = pi.value.trim();
+      if (place.length < 2) { err.textContent = t('bad_place'); err.hidden = false; return; }
+      send.disabled = true; err.hidden = true;
+      if (demo) {
+        if (/hotel|motel|my (place|home)|숙소|호텔|우리 ?집|술집/i.test(place + ni.value)) { send.disabled = false; err.textContent = t('unsafe'); err.hidden = false; return; }
+        var other = c ? c.who : { type: p.type, nick: p.nick, manner: p.manner, country: p.country, resident_type: p.resident_type, nationality: p.nationality, age_range: p.age_range };
+        data.me.meets = (data.me.meets || []).concat([{ id: 'M' + Date.now(), post_id: p.id, dir: 'out', status: '제안', date: di.value, time: ts.value, place: place, note: ni.value.trim(), other: other }]);
+        render(); open(p); return;
+      }
+      post({ action: 'board_meet', token: token, post_id: p.id, to_comment: c ? c.id : '', date: di.value, time: ts.value, place: place, note: ni.value.trim() }).then(function (r) {
+        if (r.ok) { reload(p.id); return; }
+        send.disabled = false; err.textContent = t(r.error === 'fit' ? 'no_fit' : r.error || 'sendFail'); err.hidden = false;
+      });
+    });
+    btns.appendChild(cancel); btns.appendChild(send);
+    [dl, tl, pl, nl, err, btns].forEach(function (x) { f.appendChild(x); });
+    if (c) f.appendChild(el('p', 'hint full', t('meetHint')));
+    return f;
+  }
+
   function joinBox(p) {
     var box = el('div', 'join'), f = fitOf(p);
     if (isMine(p)) return box;
+    if (closedOf(p)) { box.appendChild(el('p', 'msg-info', t('closedNote'))); return box; }
     if (!data.me) { box.appendChild(el('p', 'msg-info', t('needPost'))); writeButtons(box); }
     else if (sent(p)) box.appendChild(el('p', 'msg-ok', t('dup')));
     else if (typeof f !== 'number') box.appendChild(el('p', 'msg-info', t(f === 'fit' ? 'no_fit' : f || 'closed')));
@@ -782,11 +940,11 @@
       { id: 'T3', nick: 'HKFamily4', manner: 50, type: 'traveler', posted: d(-3), country: 'Hong Kong', age_range: '35-44', travelling_with: 'Family with kids', group_size: '4', kids_ages: '6, 9', arrive: d(8), leave: d(12), preferred_date: d(9), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Kids & family, By the sea', languages: 'Chinese, English', korean_level: 'None', note: '', note_src: '' },
       { id: 'T7', nick: 'SomTamGirls', manner: 47, type: 'traveler', posted: d(-4), country: 'Thailand', age_range: '25-34', travelling_with: 'Friends', group_size: '2', arrive: d(2), leave: d(5), preferred_date: d(3), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'Food & markets', languages: 'English', korean_level: 'None', note: X('민락 회센터에서 회 먹는 법 알려 주실 분 🐟', 'Show us how to order raw fish at Millak market? 🐟'), note_src: '' },
       { id: 'L5', nick: '송정아빠', manner: 68, type: 'local', posted: d(-5), resident_type: 'Korean', age_range: '35-39', busan_years: 'Born here', areas: 'Haeundae / Centum, Gijang / Songjeong', activities: 'By the sea, Kids & family', availability: 'Weekend', frequency: '1-2 a month', languages: 'English', language_level: 'Basic', max_group: '6', note: X('아이 둘 아빠예요. 송정 바다 놀이 같이 해요', 'Dad of two. Beach time at Songjeong with kids?'), note_src: '' },
-      { id: 'T8', nick: 'Wanderlust', manner: 50, type: 'traveler', posted: d(-5), country: 'Germany', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Anywhere', activities: 'Walks & nature', languages: 'English', korean_level: 'None', note: X('이기대 해안 산책로 같이 걸으실 분', 'Anyone for the Igidae coastal trail?'), note_src: '' },
+      { id: 'T8', closed: true, nick: 'Wanderlust', manner: 50, type: 'traveler', posted: d(-5), country: 'Germany', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(1), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Anywhere', activities: 'Walks & nature', languages: 'English', korean_level: 'None', note: X('이기대 해안 산책로 같이 걸으실 분', 'Anyone for the Igidae coastal trail?'), note_src: '' },
       { id: 'T9', nick: 'PhoSnap', manner: 52, type: 'traveler', posted: d(-6), country: 'Vietnam', age_range: '18-24', travelling_with: 'Friends', group_size: '2', arrive: d(5), leave: d(9), preferred_date: d(6), time_slots: 'Afternoon', areas: 'Nampo / Jung-gu', activities: 'Culture & art', languages: 'English, Korean', korean_level: 'Conversational', note: X('감천문화마을 사진 같이 찍어요 📷', 'Photo walk at Gamcheon Culture Village 📷'), note_src: '' },
       { id: 'L6', nick: 'MetroManila', manner: 57, type: 'local', posted: d(-7), resident_type: 'Foreign resident', nationality: 'Philippines', age_range: '25-29', busan_years: 'Under 3 years', areas: 'Seomyeon / Jeonpo', activities: 'Learn & daily life, Food & markets', availability: 'Weekend', frequency: '1-2 a month', languages: 'English, Korean', language_level: 'Fluent', max_group: '4', note: X('부산 지하철·교통카드 쓰는 법 알려 드려요', 'I’ll show you Busan’s subway and T-money tips'), note_src: '' },
       { id: 'T10', nick: 'Seagull 27', manner: 50, type: 'traveler', posted: d(-8), country: 'Australia', age_range: '45-54', travelling_with: 'Partner', group_size: '2', arrive: d(3), leave: d(6), preferred_date: d(4), time_slots: 'Morning', areas: 'Haeundae / Centum', activities: 'Views & old town, Walks & nature', languages: 'English', korean_level: 'None', note: '', note_src: '' },
-      { id: 'T11', nick: 'Baguette', manner: 38, type: 'traveler', posted: d(-9), country: 'France', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(2), leave: d(4), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Seomyeon / Jeonpo', activities: 'Culture & art, Food & markets', languages: 'English', korean_level: 'A little', note: X('전포 카페거리랑 작은 전시 같이 보러 가요', 'Jeonpo café street and a small gallery?'), note_src: '' },
+      { id: 'T11', closed: true, nick: 'Baguette', manner: 38, type: 'traveler', posted: d(-9), country: 'France', age_range: '25-34', travelling_with: 'Solo', group_size: '1', arrive: d(2), leave: d(4), preferred_date: d(3), time_slots: 'Afternoon', areas: 'Seomyeon / Jeonpo', activities: 'Culture & art, Food & markets', languages: 'English', korean_level: 'A little', note: X('전포 카페거리랑 작은 전시 같이 보러 가요', 'Jeonpo café street and a small gallery?'), note_src: '' },
       { id: 'T12', nick: 'Durian3', manner: 50, type: 'traveler', posted: d(-10), country: 'Malaysia', age_range: '25-34', travelling_with: 'Friends', group_size: '3', arrive: d(6), leave: d(10), preferred_date: d(7), time_slots: 'Evening', areas: 'Gwangalli / Suyeong', activities: 'By the sea, Food & markets', languages: 'English, Chinese', korean_level: 'None', note: X('광안대교 야경 보면서 저녁 먹어요', 'Dinner with the Gwangan Bridge view'), note_src: '' }
     ];
     var me = as === 'none' ? null : as === 'traveler'
@@ -811,6 +969,11 @@
       var byPid = {}; posts.forEach(function (q) { byPid[q.id] = q; });
       p.comments = (C[p.id] || []).map(function (c, i) { var src = byPid[c.from] || {}; c.who.nick = src.nick || 'Pebble 31'; c.who.manner = src.manner || 50; return { id: p.id + 'c' + i, at: c.at, who: c.who, text: c.text, src: c.src, author: c.from === p.id, mine: !!(me && c.from === me.id) }; });
     });
+    if (me && me.type === 'local') me.meets = [{ id: 'M1', post_id: 'L1', dir: 'in', status: '제안', date: d(5), time: '10:00', place: X('자갈치시장 입구', 'Jagalchi Market entrance'), note: X('시장 구경하고 영도대교까지 걸어요', 'Market, then a walk to Yeongdo Bridge'),
+      other: { type: 'traveler', nick: 'KopiKaki', manner: 55, country: 'Singapore', age_range: '25-34' } }];
+    if (me && me.type === 'traveler') posts.forEach(function (p) { if (p.id === 'L1') p.closed = true; });
+    if (me && me.type === 'traveler') me.meets = [{ id: 'M2', post_id: 'L1', dir: 'out', status: '확정', date: d(3), time: '14:00', place: X('남포역 1번 출구', 'Nampo Station exit 1'), note: '',
+      other: { type: 'local', nick: '남포토박이', manner: 72, resident_type: 'Korean', age_range: '25-29' } }];
     if (me) {
       var minePost = posts.filter(function (p) { return p.id === me.id; })[0];
       me.new_comments = minePost ? minePost.comments.filter(function (c) { return !c.author; }).length : 0;

@@ -110,7 +110,7 @@
         </div>
         <div class="field">
           <label for="home"><span data-i18n="lc_home">Where you live in Busan</span><span class="req">*</span></label>
-          <span class="hint" data-i18n="lc_home_hint">District only. Used to match you with travelers nearby.</span>
+          <span class="hint" data-i18n="lc_home_hint">District only. Never shown on the board.</span>
           <select id="home" name="home_district" required>
             <option value="" data-i18n="lc_home0">Choose your district</option><option value="Haeundae-gu">해운대구 · Haeundae-gu</option><option value="Suyeong-gu">수영구 · Suyeong-gu</option><option value="Nam-gu">남구 · Nam-gu</option><option value="Busanjin-gu">부산진구 · Busanjin-gu</option><option value="Dongnae-gu">동래구 · Dongnae-gu</option><option value="Yeonje-gu">연제구 · Yeonje-gu</option><option value="Geumjeong-gu">금정구 · Geumjeong-gu</option><option value="Buk-gu">북구 · Buk-gu</option><option value="Jung-gu">중구 · Jung-gu</option><option value="Seo-gu">서구 · Seo-gu</option><option value="Dong-gu">동구 · Dong-gu</option><option value="Yeongdo-gu">영도구 · Yeongdo-gu</option><option value="Saha-gu">사하구 · Saha-gu</option><option value="Sasang-gu">사상구 · Sasang-gu</option><option value="Gangseo-gu">강서구 · Gangseo-gu</option><option value="Gijang-gun">기장군 · Gijang-gun</option>
           </select>
@@ -187,7 +187,7 @@
         </div>
         <div class="field">
           <span class="label" id="l-buddy_pref"><span data-i18n="lc_bp">Who would you like to meet?</span></span>
-          <span class="hint" data-i18n="lc_bp_hint">Choose "same gender" and we only match you with travelers of your gender.</span>
+          <span class="hint" data-i18n="lc_bp_hint">Choose "same gender" and you only join or accept travelers of your gender.</span>
           <div class="choices" role="radiogroup" aria-labelledby="l-buddy_pref">
             <label class="chip"><input type="radio" name="buddy_pref" value="No preference" checked><span data-i18n="ap_g1">No preference</span></label>
             <label class="chip"><input type="radio" name="buddy_pref" value="Same gender"><span data-i18n="lc_bp2">Same gender as me only</span></label>
@@ -202,11 +202,11 @@
           <span class="hint" data-i18n="lc_intro_hint">What do you love about Busan, and why do you want to meet travelers?</span>
           <textarea id="intro" name="intro" minlength="20" maxlength="400" required></textarea>
           <span class="hint" data-i18n="lc_intro_lang">Travelers read this in English or Chinese. Writing in English helps, but Korean is fine too; we'll translate it.</span>
-          <span class="hint" data-i18n="lc_intro_rule">Travelers read this. Please leave out phone numbers, links and prices; we share contacts after matching.</span>
+          <span class="hint" data-i18n="lc_intro_rule">Only our team reads this. Please leave out phone numbers, links and prices; contacts are shared only within your group.</span>
         </div>
         <div class="field photo-field" data-photo>
           <span class="label"><span data-i18n="ph_label">Your photo</span> <span class="opt" data-i18n="opt">(optional)</span></span>
-          <span class="hint" data-i18n="lc_ph_hint">A clear face photo speeds up your ID check. Only our team and your matched traveler see it.</span>
+          <span class="hint" data-i18n="lc_ph_hint">A clear face photo speeds up your ID check. Only our team sees it.</span>
           <label class="photo-drop">
             <input type="file" accept="image/*" data-photo-input>
             <span class="photo-empty"><span class="photo-ic" data-ic="camera"></span><b data-i18n="ph_add">Add a photo</b><small data-i18n="ph_small">Camera or gallery</small></span>
@@ -239,13 +239,13 @@
         <div class="preview" data-preview>
           <p class="preview-t" data-i18n="pv_title_l">This is what your traveler will see</p>
           <div class="pcard" data-pcard></div>
-          <p class="hint" data-i18n="pv_note_l">Your email and KakaoTalk/phone stay private until you both say yes.</p>
+          <p class="hint" data-i18n="pv_note_l">Your email and KakaoTalk/phone stay private. Your contact is shown only to your group after a join is accepted.</p>
         </div>
         <div class="consent">
           <details><summary data-i18n="c_priv_t">Personal information (required)</summary>
             <ul>
               <li data-i18n="lc_priv1">We collect: name, name for travelers, age range, Korean or foreign resident (and nationality), gender, areas, activities, languages, years in Busan, availability, how often you can meet, who you'd like to meet, introduction, email, KakaoTalk ID or phone, Instagram. Optional: what you do, favorite spot, your photo.</li>
-              <li data-i18n="lc_priv2">Why: to check identity, match you with travelers, contact you about meetups and keep everyone safe.</li>
+              <li data-i18n="lc_priv2">Why: to check identity, post you on the board, let the travelers you choose contact you, email you login links and keep everyone safe.</li>
               <li data-i18n="c_priv3">How long: 1 year from submission, or deleted right away when you ask.</li>
               <li data-i18n="c_priv4">Where: stored in Google Sheets and Google Drive (Google LLC, servers outside Korea).</li>
             </ul>
@@ -265,14 +265,14 @@
           <label class="check"><input type="checkbox" name="agree_safety" value="Yes" required><span data-i18n="c_agree_safe">I will follow the safety rules.</span></label>
         </div>
         <div class="consent">
-          <details><summary data-i18n="lc_third_t">Sharing with your matched traveler (required)</summary>
+          <details><summary data-i18n="lc_third_t">Sharing with your group (required)</summary>
             <ul>
-              <li data-i18n="lc_third1">Shared with: only the traveler we match you with.</li>
-              <li data-i18n="lc_third2">What: first name, photo, age range, years in Busan, what you do, languages, intro and favorite spot. Your KakaoTalk or phone is shared only after you both say yes.</li>
-              <li data-i18n="lc_third3">Why: so the traveler can decide and recognize you. We ask travelers to delete it within 7 days after the meetup.</li>
+              <li data-i18n="lc_third1">Shared with: travelers in the same group, after you accept them or they accept you on the board.</li>
+              <li data-i18n="lc_third2">What: your nickname, profile photo (if you add one), age range, years in Busan, the details on your post, and your KakaoTalk/phone and Instagram.</li>
+              <li data-i18n="lc_third3">Why: so you can plan and meet. We ask members to delete each other's contact within 7 days after the meetup if they don't keep in touch.</li>
             </ul>
           </details>
-          <label class="check"><input type="checkbox" name="agree_share" value="Yes" required><span data-i18n="lc_agree_third">I agree to share my profile with my matched traveler (contact only after we both say yes).</span></label>
+          <label class="check"><input type="checkbox" name="agree_share" value="Yes" required><span data-i18n="lc_agree_third">I agree to share my profile and contact with members of a group I join or accept.</span></label>
         </div>
         <div class="consent">
           <label class="check"><input type="checkbox" name="board_public" value="Yes"><span data-i18n="lc_board">(Optional, recommended) After my ID check, post me on the public LoKo.i board so travelers can find me. Shown: "Busan local" (and nationality for foreign residents), age range, years in Busan, areas, activities, free times, languages and the note below, auto-translated. Your name, photo, job, district and contact are never public. Once a join is accepted, only members of that group see each other's contact. You can hide it anytime.</span></label>

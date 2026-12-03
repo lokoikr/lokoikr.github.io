@@ -7,7 +7,10 @@ const root = path.join(__dirname, '..');
 const TODAY = '2026-12-01';
 const ctx = { console, JSON, Date, Math, String, Object, Array, RegExp, parseInt, parseFloat, Infinity, isNaN };
 let uuid = 0, mails = [], cacheStore = {};
-ctx.Utilities = { formatDate: () => TODAY, getUuid: () => 'uuid-' + String(++uuid).padStart(28, '0') };
+const crypto = require('crypto');
+ctx.Utilities = { formatDate: () => TODAY, getUuid: () => 'uuid-' + String(++uuid).padStart(28, '0'),
+  DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+  computeDigest: (alg, v) => [...crypto.createHash(alg).update(v, 'utf8').digest()], base64Encode: b => Buffer.from(b).toString('base64') };
 ctx.LanguageApp = { translate: (text, from, to) => '[' + to + '] ' + text };
 ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: () => 'ADMIN' }) };
 ctx.MailApp = { sendEmail: m => mails.push(m) };
@@ -45,31 +48,82 @@ t('연락처 지우기: 이메일·@아이디·전화·메신저 ID·링크. 날
   ['2026-12-05 14:00 남포역', '12/5~12/7, 2026.12.05 - 2026.12.07', 'I want to line up for milmyeon', 'Room for 4 people'].forEach(x => assert.strictEqual(ctx.scrubContacts_(x), x));
 });
 
-t('가입: 새 이메일 → 대기 회원 + 링크 메일. 같은 이메일은 같은 링크, 등록 여부는 안 알려 줌', () => {
+const REG = { username: 'mei_tw', password: 'busan2026', email: ' Mei@Mail.com ', nickname: 'Busan Mei', avatar: PIC, contact: 'LINE meimei', country: 'Taiwan', agree_privacy: true, agree_safety: true, agree_adult: true, lang: 'zh' };
+const reg = x => J(ctx.boardRegister_({ ...REG, ...x }));
+const linkCode = (m, k) => m.htmlBody.match(new RegExp(k + '=([\\w]+)'))[1];
+
+t('회원가입: 아이디·비밀번호·이메일·사진·동의 검사 → 인증 메일. 비밀번호는 해시로만 저장', () => {
   reset();
-  assert.deepStrictEqual(J(ctx.boardSignup_({ email: ' Mei@Mail.com ', lang: 'zh' })), { ok: true, sent: true });
-  assert.strictEqual(sheet.member.length, 1);
+  [[{ username: 'ab' }, 'bad_id'], [{ username: '1abc' }, 'bad_id'], [{ password: 'short1' }, 'bad_pw'], [{ password: 'onlyletters' }, 'bad_pw'], [{ password: 'mei_tw', username: 'mei_tw' }, 'bad_pw'],
+   [{ email: 'nope' }, 'bad_email'], [{ nickname: '010-1234-5678' }, 'bad_nick'], [{ avatar: '' }, 'need_photo'], [{ agree_adult: false }, 'need_agree']]
+    .forEach(([x, e]) => assert.strictEqual(reg(x).error, e, JSON.stringify(x)));
+  assert.deepStrictEqual(reg({}), { ok: true, sent: true });
   const m = sheet.member[0];
-  assert.strictEqual(m.status, '대기'); assert.strictEqual(m.email, 'mei@mail.com'); assert(m.token.length >= 20);
-  assert.strictEqual(mails.length, 1); assert(mails[0].htmlBody.includes('board.html?t=' + m.token)); assert(/登入/.test(mails[0].subject));
-  ctx.boardSignup_({ email: 'mei@mail.com', lang: 'en' });
-  assert.strictEqual(sheet.member.length, 1); assert(mails[1].htmlBody.includes(m.token));
-  assert.strictEqual(J(ctx.boardSignup_({ email: 'nope' })).error, 'bad_email');
-  // 정지 회원도 같은 답, 메일은 안 감
-  m.status = '정지'; cacheStore = {}; const before = mails.length;
-  assert.deepStrictEqual(J(ctx.boardSignup_({ email: 'mei@mail.com' })), { ok: true, sent: true });
-  assert.strictEqual(mails.length, before);
+  assert.strictEqual(m.status, '대기'); assert.strictEqual(m.username, 'mei_tw'); assert.strictEqual(m.email, 'mei@mail.com');
+  assert(!JSON.stringify(m).includes('busan2026'), '비밀번호 원문 저장 안 함'); assert(m.pw_hash.length > 20 && m.pw_salt);
+  assert.strictEqual(mails.length, 1); assert(/驗證/.test(mails[0].subject)); assert(mails[0].htmlBody.includes('?verify='));
+  assert.strictEqual(reg({ email: 'x@mail.com' }).error, 'id_taken');
+  assert.strictEqual(reg({ username: 'MEI_TW', email: 'z@mail.com' }).error, 'id_taken', '대소문자 구분 없음');
 });
 
-t('가입: 같은 이메일 1시간 3번까지', () => {
-  reset();
-  for (let i = 0; i < 3; i++) assert(ctx.boardSignup_({ email: 'a@b.co' }).ok);
-  assert.strictEqual(J(ctx.boardSignup_({ email: 'a@b.co' })).error, 'too_many');
-  assert.strictEqual(mails.length, 3);
+t('로그인: 메일 인증 전엔 안 됨 → 인증 링크 → 아이디·이메일로 로그인, 틀리면 15분에 5번까지', () => {
+  reset(); reg({});
+  assert.strictEqual(J(ctx.boardLogin_({ id: 'mei_tw', password: 'busan2026' })).error, 'not_verified');
+  assert(board(sheet.member[0].token).bad_token, '인증 전 토큰은 못 씀');
+  assert.strictEqual(J(ctx.boardVerify_({ code: 'x'.repeat(30) })).error, 'bad_code');
+  const v = J(ctx.boardVerify_({ code: linkCode(mails[0], 'verify') }));
+  assert(v.ok && v.token); assert.strictEqual(sheet.member[0].status, '정상'); assert(sheet.member[0].verified_at);
+  assert.strictEqual(board(v.token).me.complete, true); assert.strictEqual(board(v.token).me.nick, 'Busan Mei');
+  assert.strictEqual(J(ctx.boardLogin_({ id: ' MEI_TW ', password: 'busan2026' })).token, v.token);
+  assert.strictEqual(J(ctx.boardLogin_({ id: 'mei@mail.com', password: 'busan2026' })).token, v.token);
+  for (let i = 0; i < 5; i++) assert.strictEqual(J(ctx.boardLogin_({ id: 'mei_tw', password: 'wrong999' })).error, 'wrong');
+  assert.strictEqual(J(ctx.boardLogin_({ id: 'mei_tw', password: 'busan2026' })).error, 'locked');
+  assert.strictEqual(J(ctx.boardLogin_({ id: 'nobody', password: 'busan2026' })).error, 'wrong');
+  assert.strictEqual(reg({ username: 'another', email: 'mei@mail.com' }).error, 'email_taken');
 });
 
-t('가입 마무리: 사진 + 필수 동의 3개가 있어야 정상 회원', () => {
-  reset(); ctx.boardSignup_({ email: 'new@mail.com' });
+t('아이디 찾기·비밀번호 찾기: 메일로만 알려 주고, 새 비밀번호를 정하면 다른 기기 로그인은 풀림', () => {
+  reset(); reg({}); const tok0 = J(ctx.boardVerify_({ code: linkCode(mails[0], 'verify') })).token;
+  assert.deepStrictEqual(J(ctx.boardFindId_({ email: 'nobody@mail.com' })), { ok: true, sent: true });
+  assert.strictEqual(mails.length, 1, '없는 이메일엔 메일 안 보냄(답은 같음)');
+  ctx.boardFindId_({ email: 'MEI@mail.com', lang: 'ko' }); assert(mails[1].htmlBody.includes('mei_tw')); assert(/아이디/.test(mails[1].subject));
+  ctx.boardResetRequest_({ id: 'mei_tw', lang: 'en' });
+  const code = linkCode(mails[2], 'reset');
+  assert.strictEqual(J(ctx.boardReset_({ code, password: 'abc' })).error, 'bad_pw');
+  const r = J(ctx.boardReset_({ code, password: 'newpass77' }));
+  assert(r.ok && r.token && r.token !== tok0);
+  assert(board(tok0).bad_token, '예전 토큰은 풀림');
+  assert.strictEqual(J(ctx.boardReset_({ code, password: 'newpass77' })).error, 'bad_code', '링크는 한 번만');
+  assert.strictEqual(J(ctx.boardLogin_({ id: 'mei_tw', password: 'newpass77' })).token, r.token);
+  // 1시간 지난 링크
+  assert.strictEqual(J(ctx.boardResetRequest_({ id: 'mei_tw' })).error, 'too_many', '같은 이메일 메일은 1시간 3번까지');
+  cacheStore = {}; ctx.boardResetRequest_({ id: 'mei_tw' }); sheet.member[0].reset_at = String(Date.now() - 2 * 3600e3);
+  assert.strictEqual(J(ctx.boardReset_({ code: linkCode(mails[3], 'reset'), password: 'newpass88' })).error, 'bad_code');
+});
+
+t('예전(비밀번호 없는) 회원: 비밀번호 찾기에서 아이디와 비밀번호를 새로 정함', () => {
+  reset(); const a = member('amy');
+  assert.strictEqual(J(ctx.boardLogin_({ id: 'amy@mail.com', password: 'whatever1' })).error, 'no_pw');
+  assert(board(a.token).me.complete, '예전 토큰은 그대로 씀');
+  ctx.boardResetRequest_({ id: 'amy@mail.com' });
+  const code = linkCode(mails[0], 'reset');
+  assert.strictEqual(J(ctx.boardReset_({ code, password: 'amypass11' })).error, 'bad_id');
+  const r = J(ctx.boardReset_({ code, username: 'amy_busan', password: 'amypass11' }));
+  assert(r.ok); assert.strictEqual(J(ctx.boardLogin_({ id: 'amy_busan', password: 'amypass11' })).token, r.token);
+});
+
+t('프로필에서 비밀번호 바꾸기: 지금 비밀번호가 맞아야 함', () => {
+  reset(); reg({}); const tok = J(ctx.boardVerify_({ code: linkCode(mails[0], 'verify') })).token;
+  assert.strictEqual(J(ctx.boardProfile_({ token: tok, password_old: 'nope1234', password_new: 'another22' })).error, 'wrong_pw');
+  assert.strictEqual(J(ctx.boardProfile_({ token: tok, password_old: 'busan2026', password_new: 'short' })).error, 'bad_pw');
+  assert(ctx.boardProfile_({ token: tok, password_old: 'busan2026', password_new: 'another22' }).ok);
+  assert(ctx.boardLogin_({ id: 'mei_tw', password: 'another22' }).ok);
+  const g = J(ctx.doGet({ parameter: { key: 'ADMIN' } }));
+  assert(!/pw_hash|pw_salt|verify_code|reset_code|"token"/.test(JSON.stringify(g.members)), '관리 화면에도 비밀번호 값 없음');
+});
+
+t('가입 마무리(예전 회원): 사진 + 필수 동의 3개가 있어야 정상 회원', () => {
+  reset(); member('new', { status: '대기', avatar: '', nickname: '', agree_privacy: '', agree_safety: '', agree_adult: '' });
   const tok = sheet.member[0].token;
   assert.strictEqual(board(tok).me.complete, false);
   assert.strictEqual(J(ctx.boardProfile_({ token: tok, avatar: PIC, agree_privacy: true, agree_safety: true })).error, 'need_agree');
@@ -86,7 +140,7 @@ t('가입 마무리: 사진 + 필수 동의 3개가 있어야 정상 회원', ()
 });
 
 t('글쓰기: 가입을 마쳐야 하고, 내용 검사', () => {
-  reset(); ctx.boardSignup_({ email: 'x@mail.com' });
+  reset(); member('half', { avatar: '' });
   assert.strictEqual(write(sheet.member[0].token).error, 'need_setup');
   const a = member('amy');
   assert.strictEqual(write('bad_token_xxxxxxxxxxxxxx').error, 'invalid');
@@ -211,7 +265,7 @@ t('모임 약속: 글쓴이만, 날짜·시간(07~21시)·공개 장소', () => 
 
 t('댓글: 가입 마친 사람, 마감 글은 방 사람만, 글쓴이 표시·번역·신고 2번 숨김', () => {
   reset(); const a = member('amy'), b = member('bob'), c = member('cho'), d = member('dan'); write(a.token, { room_size: 2 });
-  ctx.boardSignup_({ email: 'half@mail.com' }); const half = sheet.member[4].token;
+  const half = member('half', { avatar: '' }).token;
   assert.strictEqual(J(ctx.boardComment_({ token: half, post_id: 'P2', text: '안녕하세요' })).error, 'need_setup');
   assert(ctx.boardComment_({ token: b.token, post_id: 'P2', text: '몇 시에 만나요? 카톡 bob12' }).ok);
   assert(ctx.boardComment_({ token: a.token, post_id: 'P2', text: '2시요!' }).ok);
@@ -263,7 +317,8 @@ t('관리 화면: 키가 있어야 하고, 토큰은 안 내보냄. 글 숨기�
 t('doPost: 모르는 요청은 저장하지 않음', () => {
   reset();
   assert.deepStrictEqual(J(ctx.doPost({ postData: { contents: JSON.stringify({ name: 'x', form_type: 'traveler' }) } })), { ok: false, error: 'unknown action' });
-  assert.strictEqual(J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'board_signup', email: 'z@z.co' }) } })).ok, true);
+  assert.strictEqual(J(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'board_signup', email: 'z@z.co' }) } })).error, 'unknown action', '예전 메일 링크 가입은 없앰');
+  assert.strictEqual(J(ctx.doPost({ postData: { contents: JSON.stringify({ ...REG, action: 'board_register' }) } })).ok, true);
   assert.strictEqual(sheet.member.length, 1); assert.strictEqual(sheet.post.length, 0);
 });
 

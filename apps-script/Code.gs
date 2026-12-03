@@ -2,7 +2,7 @@
  * LoKo.i 게시판 서버 (구글 시트 'LoKo.i 웹 신청'에 저장)
  *
  * 2026-12-03 개편: 긴 신청서 없앰.
- *  - 가입 = 이메일 본인 인증(메일로 온 링크를 누름) + 프로필 사진(얼굴 아니어도 됨) + 필수 동의 3개.
+ *  - 가입 = 아이디·비밀번호 + 이메일 본인 인증(메일 링크) + 프로필 사진(얼굴 아니어도 됨) + 필수 동의 3개 (2026-12-04 비밀번호 로그인).
  *  - 가입한 사람은 자유 형식 글을 씀: 제목·내용 + 날짜(시작~끝) + 여행인/현지인 + 지도에서 고른 지역(원).
  *  - 글 = 방. 참여 신청 → 글쓴이 수락 → 같은 방끼리 연락처·모임 약속이 보임. LoKo.i는 연결 과정에 끼지 않음.
  *
@@ -19,8 +19,9 @@ function book_() {
 
 // 시트별 열 순서 (없는 열은 맨 뒤에 자동으로 추가됩니다)
 var COLUMNS = {
-  member: ['joined_at', 'status', 'email', 'token', 'nickname', 'avatar', 'contact', 'country', 'lang', 'manner_adj',
-    'agree_privacy', 'agree_safety', 'agree_adult', 'agreed_at', 'last_seen'],
+  member: ['joined_at', 'status', 'username', 'email', 'token', 'nickname', 'avatar', 'contact', 'country', 'lang', 'manner_adj',
+    'agree_privacy', 'agree_safety', 'agree_adult', 'agreed_at', 'last_seen',
+    'verified_at', 'pw_salt', 'pw_hash', 'verify_code', 'reset_code', 'reset_at'],
   post: ['created_at', 'status', 'member_id', 'kind', 'cat', 'title', 'body', 'date_from', 'date_to', 'area', 'lat', 'lng', 'radius',
     'room_size', 'closed', 'plan_date', 'plan_time', 'plan_place', 'plan_note', 'lang', 'edited_at',
     'title_ko', 'title_en', 'title_zh', 'body_ko', 'body_en', 'body_zh'],
@@ -79,8 +80,13 @@ function doGet(e) {
 }
 
 var ACTIONS = {
-  board_signup: function (d) { return boardSignup_(d); },
-  board_login: function (d) { return boardSignup_(d); },      // 예전 이름
+  board_register: function (d) { return boardRegister_(d); },
+  board_verify: function (d) { return boardVerify_(d); },
+  board_login: function (d) { return boardLogin_(d); },
+  board_resend: function (d) { return boardResend_(d); },
+  board_find_id: function (d) { return boardFindId_(d); },
+  board_reset_request: function (d) { return boardResetRequest_(d); },
+  board_reset: function (d) { return boardReset_(d); },
   board_profile: function (d) { return boardProfile_(d); },
   board_post: function (d) { return boardPost_(d); },
   board_post_status: function (d) { return boardPostStatus_(d); },
@@ -202,9 +208,10 @@ function cleanText_(v, max) {
 function oneLine_(v, max) { return scrubContacts_(String(v || '').replace(/\s+/g, ' ')).trim().slice(0, max); }
 
 /* ───────── 회원 ─────────
- * 가입·로그인은 같은 흐름: 이메일을 넣으면 개인 링크(board.html?t=토큰)를 메일로 보냄 → 그 링크를 누르면 이메일 본인 인증 끝.
- * 처음이면 링크를 누른 뒤 프로필 사진 + 필수 동의 3개를 해야 글·참여·댓글을 쓸 수 있음(status 대기 → 정상).
- * 등록 여부는 알려 주지 않음(항상 같은 답). 같은 이메일 1시간 3번, 전체 1시간 60번까지.
+ * 가입: 아이디·비밀번호·이메일·닉네임·프로필 사진·필수 동의 3개 → 인증 메일 → 링크를 누르면 이메일 인증 끝(대기 → 정상) + 로그인.
+ * 로그인: 아이디(또는 이메일) + 비밀번호 → 토큰. 아이디 찾기(메일로 아이디), 비밀번호 찾기(메일로 재설정 링크, 1시간).
+ * 비밀번호는 시트에 그대로 두지 않고 소금(salt) + SHA-256 1,000번 반복한 값만 저장.
+ * 2026-12-03에 메일 링크만으로 가입한 회원(비밀번호 없음)은 '비밀번호 찾기'로 비밀번호를 만들면 됨.
  */
 var NICK_WORDS = ['Seagull', 'Camellia', 'Wave', 'Gukbap', 'Milmyeon', 'Lighthouse', 'Ferry', 'Pine', 'Anchor', 'Sunset', 'Pebble', 'Gull', 'Harbor', 'Coral', 'Tide', 'Ssiat'];
 function cleanNick_(v) {
@@ -223,10 +230,11 @@ function avatarOf_(m) {
   return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a) && a.length <= AVATAR_MAX ? a : '';
 }
 function isBlocked_(m) { return /정지|탈퇴/.test(String(m.status || '')); }
-function isComplete_(m) { return !!avatarOf_(m) && yes_(m.agree_privacy) && yes_(m.agree_safety) && yes_(m.agree_adult); }
+function isVerified_(m) { return !m.pw_hash || !!m.verified_at; }       // 비밀번호로 가입했으면 메일 인증까지 끝나야 함
+function isComplete_(m) { return isVerified_(m) && !!avatarOf_(m) && yes_(m.agree_privacy) && yes_(m.agree_safety) && yes_(m.agree_adult); }
 function meOf_(token, members) {
   if (!token || String(token).length < 20) return null;
-  return members.filter(function (m) { return m.token === token && !isBlocked_(m); })[0] || null;
+  return members.filter(function (m) { return m.token === token && !isBlocked_(m) && isVerified_(m); })[0] || null;
 }
 function who_(m, mx) {
   if (!m) return { nick: '?', manner: 50 };
@@ -236,28 +244,154 @@ function who_(m, mx) {
   return w;
 }
 
+function normEmail_(v) { return String(v || '').trim().toLowerCase(); }
+function isEmail_(e) { return /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e) && e.length <= 120; }
+function normId_(v) { return String(v || '').trim().toLowerCase(); }
+function isId_(u) { return /^[a-z][a-z0-9_]{3,15}$/.test(u); }
+function pwOk_(pw, id) { pw = String(pw || ''); return pw.length >= 8 && pw.length <= 64 && /[a-zA-Z]/.test(pw) && /\d/.test(pw) && pw.toLowerCase() !== String(id || '').toLowerCase(); }
+function hashPw_(pw, salt) {
+  var h = salt + ':' + pw;
+  for (var i = 0; i < 1000; i++) h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + salt, Utilities.Charset.UTF_8));
+  return h;
+}
+function liveMembers_(members) { return members.filter(function (m) { return !/탈퇴/.test(m.status || ''); }); }
+function byLogin_(id, members) {
+  var k = normId_(id);
+  if (!k) return null;
+  return liveMembers_(members).filter(function (m) { return normId_(m.username) === k || (k.indexOf('@') > 0 && normEmail_(m.email) === k); }).pop() || null;
+}
+// 같은 키 1시간(또는 sec) n번까지
+function limit_(key, n, sec) {
+  var cache = CacheService.getScriptCache(), v = parseInt(cache.get(key), 10) || 0;
+  if (v >= n) return false;
+  cache.put(key, String(v + 1), sec || 3600); return true;
+}
+function mailOk_(email) { return limit_('mail:' + email, 3) && limit_('mail:all', 80); }
+
 var MAIL_TEXT = {
-  ko: { subject: 'LoKo.i 로그인 링크', hi: '안녕하세요! 아래 링크를 누르면 이메일 인증이 끝나고 이 기기에서 LoKo.i 게시판에 로그인돼요.', note: '이 링크는 비밀번호와 같아요. 다른 사람에게 보내지 마세요. 요청하지 않았다면 이 메일은 무시해 주세요.' },
-  en: { subject: 'Your LoKo.i login link', hi: 'Hi! Tap the link below to confirm your email and log in to the LoKo.i board on this device.', note: 'This link works like a password, so please don’t share it. If you didn’t ask for it, just ignore this email.' },
-  zh: { subject: 'LoKo.i 登入連結', hi: '你好！點下面的連結就能完成電子郵件驗證，並在這台裝置登入 LoKo.i 留言板。', note: '這個連結就像密碼，請不要分享給別人。如果不是你要求的，請忽略這封信。' }
+  ko: { sign: 'LoKo.i · @lokoi.kr', ignore: '요청하지 않았다면 이 메일은 무시해 주세요.',
+    verifyS: 'LoKo.i 이메일 인증', verifyH: '가입해 주셔서 고마워요! 아래 링크를 누르면 이메일 인증이 끝나고 바로 로그인돼요.',
+    findS: 'LoKo.i 아이디 안내', findH: '이 이메일로 가입한 아이디예요:',
+    resetS: 'LoKo.i 비밀번호 재설정', resetH: '아래 링크를 눌러 새 비밀번호를 정해 주세요. 링크는 1시간 동안만 쓸 수 있어요.' },
+  en: { sign: 'LoKo.i · @lokoi.kr', ignore: 'If you didn’t ask for this, just ignore this email.',
+    verifyS: 'Confirm your LoKo.i email', verifyH: 'Thanks for signing up! Tap the link below to confirm your email. You’ll be logged in right away.',
+    findS: 'Your LoKo.i ID', findH: 'The ID registered with this email:',
+    resetS: 'Reset your LoKo.i password', resetH: 'Tap the link below to set a new password. The link works for 1 hour.' },
+  zh: { sign: 'LoKo.i · @lokoi.kr', ignore: '如果不是你要求的，請忽略這封信。',
+    verifyS: 'LoKo.i 電子郵件驗證', verifyH: '謝謝你註冊！點下面的連結完成電子郵件驗證，會直接登入。',
+    findS: 'LoKo.i 帳號通知', findH: '用這個電子郵件註冊的帳號：',
+    resetS: 'LoKo.i 重設密碼', resetH: '點下面的連結設定新密碼。連結 1 小時內有效。' }
 };
-function boardSignup_(data) {
-  var email = String(data.email || '').trim().toLowerCase();
-  var done = { ok: true, sent: true };
-  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) || email.length > 120) return { ok: false, error: 'bad_email' };
-  var cache = CacheService.getScriptCache(), k = 'login:' + email, n = parseInt(cache.get(k), 10) || 0, all = parseInt(cache.get('login:all'), 10) || 0;
-  if (n >= 3 || all >= 60) return { ok: false, error: 'too_many' };
-  cache.put(k, String(n + 1), 3600); cache.put('login:all', String(all + 1), 3600);
-  var lang = langKey_(data.lang);
-  var m = rows_('member').filter(function (r) { return String(r.email || '').trim().toLowerCase() === email && !/탈퇴/.test(r.status || ''); }).pop();
-  if (m && isBlocked_(m)) return done;                 // 정지된 계정도 같은 답
-  var token = m && m.token;
-  if (!m) { token = newToken_(); appendRow_('member', { joined_at: nowKst_(), status: '대기', email: email, token: token, lang: lang }); }
-  else if (!token) { token = newToken_(); setCell_('member', m.id, 'token', token); }
-  var L = MAIL_TEXT[lang], u = BOARD_URL + '?t=' + token;
-  MailApp.sendEmail({ to: email, name: 'LoKo.i', subject: L.subject,
-    htmlBody: '<p>' + L.hi + '</p><p><a href="' + u + '">' + u + '</a></p><p style="color:#666;font-size:13px">' + L.note + '</p><p>LoKo.i · @lokoi.kr</p>' });
+function sendMail_(email, lang, subjectKey, headKey, extraHtml) {
+  var L = MAIL_TEXT[langKey_(lang)];
+  MailApp.sendEmail({ to: email, name: 'LoKo.i', subject: L[subjectKey],
+    htmlBody: '<p>' + L[headKey] + '</p>' + extraHtml + '<p style="color:#666;font-size:13px">' + L.ignore + '</p><p>' + L.sign + '</p>' });
+}
+function link_(q) { var u = BOARD_URL + '?' + q; return '<p><a href="' + u + '">' + u + '</a></p>'; }
+
+// 회원가입
+function boardRegister_(data) {
+  var id = normId_(data.username), email = normEmail_(data.email), pw = String(data.password || '');
+  if (!isId_(id)) return { ok: false, error: 'bad_id' };
+  if (!pwOk_(pw, id)) return { ok: false, error: 'bad_pw' };
+  if (!isEmail_(email)) return { ok: false, error: 'bad_email' };
+  var raw = String(data.nickname || '').trim(), nick = cleanNick_(raw);
+  if (raw && !nick) return { ok: false, error: 'bad_nick' };
+  if (!avatarOf_({ avatar: data.avatar })) return { ok: false, error: 'need_photo' };
+  if (!(data.agree_privacy && data.agree_safety && data.agree_adult)) return { ok: false, error: 'need_agree' };
+  var members = liveMembers_(rows_('member'));
+  if (members.some(function (m) { return normId_(m.username) === id; })) return { ok: false, error: 'id_taken' };
+  var same = members.filter(function (m) { return normEmail_(m.email) === email; }).pop();
+  // 메일 인증을 안 끝낸 예전 가입 시도(대기)는 덮어씀, 이미 쓰는 이메일은 막음
+  if (same && (same.username || same.verified_at || isComplete_(same))) return { ok: false, error: 'email_taken' };
+  if (!limit_('reg:all', 60) || !mailOk_(email)) return { ok: false, error: 'too_many' };
+  var salt = newToken_(), code = newToken_(), lang = langKey_(data.lang);
+  var row = { status: '대기', email: email, username: id, pw_salt: salt, pw_hash: hashPw_(pw, salt), verify_code: code,
+    nickname: nick, avatar: data.avatar, contact: String(data.contact || '').replace(/\s+/g, ' ').trim().slice(0, 80),
+    country: String(data.country || '').replace(/\s+/g, ' ').trim().slice(0, 40), lang: lang,
+    agree_privacy: 'Yes', agree_safety: 'Yes', agree_adult: 'Yes', agreed_at: nowKst_() };
+  if (same) Object.keys(row).forEach(function (h) { setCell_('member', same.id, h, row[h], h === 'avatar' ? AVATAR_MAX : 2000); });
+  else { row.joined_at = nowKst_(); row.token = newToken_(); appendRow_('member', row, { avatar: AVATAR_MAX }); }
+  sendMail_(email, lang, 'verifyS', 'verifyH', link_('verify=' + code));
+  return { ok: true, sent: true };
+}
+// 메일 인증 링크
+function boardVerify_(data) {
+  var code = String(data.code || '');
+  if (code.length < 20) return { ok: false, error: 'bad_code' };
+  var m = rows_('member').filter(function (x) { return x.verify_code === code; })[0];
+  if (!m || isBlocked_(m)) return { ok: false, error: 'bad_code' };
+  var token = m.token || newToken_();
+  setCell_('member', m.id, 'verified_at', nowKst_()); setCell_('member', m.id, 'verify_code', '');
+  if (!m.token) setCell_('member', m.id, 'token', token);
+  if (m.status === '대기') setCell_('member', m.id, 'status', '정상');
+  return { ok: true, token: token };
+}
+// 로그인: 아이디(또는 이메일) + 비밀번호. 같은 아이디 15분 5번까지 틀릴 수 있음
+function boardLogin_(data) {
+  var id = normId_(data.id), pw = String(data.password || '');
+  if (!id || !pw) return { ok: false, error: 'wrong' };
+  var key = 'pwfail:' + id, cache = CacheService.getScriptCache();
+  if ((parseInt(cache.get(key), 10) || 0) >= 5) return { ok: false, error: 'locked' };
+  var m = byLogin_(id, rows_('member'));
+  if (!m || !m.pw_hash || hashPw_(pw, m.pw_salt) !== m.pw_hash) {
+    cache.put(key, String((parseInt(cache.get(key), 10) || 0) + 1), 900);
+    return { ok: false, error: m && !m.pw_hash ? 'no_pw' : 'wrong' };
+  }
+  if (isBlocked_(m)) return { ok: false, error: 'blocked' };
+  if (!m.verified_at) return { ok: false, error: 'not_verified' };
+  var token = m.token;
+  if (!token) { token = newToken_(); setCell_('member', m.id, 'token', token); }
+  cache.put(key, '0', 1);
+  return { ok: true, token: token };
+}
+// 인증 메일 다시 보내기
+function boardResend_(data) {
+  var m = byLogin_(data.id, rows_('member')), done = { ok: true, sent: true };
+  if (!m || m.verified_at || !m.pw_hash || isBlocked_(m)) return done;
+  if (!mailOk_(normEmail_(m.email))) return { ok: false, error: 'too_many' };
+  var code = m.verify_code || newToken_(); if (!m.verify_code) setCell_('member', m.id, 'verify_code', code);
+  sendMail_(normEmail_(m.email), data.lang || m.lang, 'verifyS', 'verifyH', link_('verify=' + code));
   return done;
+}
+// 아이디 찾기: 이메일로 아이디를 보내 줌 (등록 여부는 안 알려 줌)
+function boardFindId_(data) {
+  var email = normEmail_(data.email), done = { ok: true, sent: true };
+  if (!isEmail_(email)) return { ok: false, error: 'bad_email' };
+  var ids = liveMembers_(rows_('member')).filter(function (m) { return normEmail_(m.email) === email && m.username && !isBlocked_(m); }).map(function (m) { return m.username; });
+  if (!ids.length) return done;
+  if (!mailOk_(email)) return { ok: false, error: 'too_many' };
+  sendMail_(email, data.lang, 'findS', 'findH', '<p style="font-size:20px"><b>' + ids.join(', ') + '</b></p>' + link_('post=login'));
+  return done;
+}
+// 비밀번호 찾기: 재설정 링크(1시간)
+function boardResetRequest_(data) {
+  var m = byLogin_(data.id, rows_('member')), done = { ok: true, sent: true };
+  if (!m || isBlocked_(m) || !isEmail_(normEmail_(m.email))) return done;
+  if (!mailOk_(normEmail_(m.email))) return { ok: false, error: 'too_many' };
+  var code = newToken_();
+  setCell_('member', m.id, 'reset_code', code); setCell_('member', m.id, 'reset_at', String(Date.now()));
+  sendMail_(normEmail_(m.email), data.lang || m.lang, 'resetS', 'resetH', (m.username ? '<p>ID: <b>' + m.username + '</b></p>' : '') + link_('reset=' + code));
+  return done;
+}
+// 새 비밀번호 정하기 → 다른 기기 로그인은 풀림(토큰 바꿈). 메일로 온 링크라 이메일 인증도 같이 끝
+function boardReset_(data) {
+  var code = String(data.code || '');
+  var m = code.length >= 20 ? rows_('member').filter(function (x) { return x.reset_code === code; })[0] : null;
+  if (!m || isBlocked_(m) || Date.now() - (parseInt(m.reset_at, 10) || 0) > 3600e3) return { ok: false, error: 'bad_code' };
+  var id = normId_(data.username || m.username);
+  if (!m.username) {                                   // 예전(비밀번호 없는) 회원은 여기서 아이디도 정함
+    if (!isId_(id)) return { ok: false, error: 'bad_id' };
+    if (liveMembers_(rows_('member')).some(function (x) { return x.id !== m.id && normId_(x.username) === id; })) return { ok: false, error: 'id_taken' };
+    setCell_('member', m.id, 'username', id);
+  }
+  if (!pwOk_(data.password, id)) return { ok: false, error: 'bad_pw' };
+  var salt = newToken_(), token = newToken_();
+  setCell_('member', m.id, 'pw_salt', salt); setCell_('member', m.id, 'pw_hash', hashPw_(String(data.password), salt));
+  setCell_('member', m.id, 'token', token); setCell_('member', m.id, 'reset_code', '');
+  if (!m.verified_at) setCell_('member', m.id, 'verified_at', nowKst_());
+  if (m.status === '대기' && isComplete_({ avatar: m.avatar, agree_privacy: m.agree_privacy, agree_safety: m.agree_safety, agree_adult: m.agree_adult })) setCell_('member', m.id, 'status', '정상');
+  return { ok: true, token: token };
 }
 
 // 내 프로필: 닉네임·사진(필수)·연락처(같은 방만)·국가, 처음엔 필수 동의 3개
@@ -277,6 +411,11 @@ function boardProfile_(data) {
   if (data.contact != null) next.contact = String(data.contact).replace(/\s+/g, ' ').trim().slice(0, 80);
   if (data.country != null) next.country = String(data.country).replace(/\s+/g, ' ').trim().slice(0, 40);
   if (data.lang) next.lang = langKey_(data.lang);
+  if (data.password_new) {
+    if (me.pw_hash && hashPw_(String(data.password_old || ''), me.pw_salt) !== me.pw_hash) return { ok: false, error: 'wrong_pw' };
+    if (!pwOk_(data.password_new, me.username)) return { ok: false, error: 'bad_pw' };
+    next.pw_salt = newToken_(); next.pw_hash = hashPw_(String(data.password_new), next.pw_salt);
+  }
   var wasComplete = isComplete_(me);
   if (!wasComplete) {
     if (!(data.agree_privacy && data.agree_safety && data.agree_adult)) return { ok: false, error: 'need_agree' };
@@ -425,7 +564,7 @@ function board_(params) {
   if (params.t && !me) out.bad_token = true;
   if (me) {
     var st = {}; applies.forEach(function (a) { if (a.from_id === me.id) st[a.post_id] = a.status; });
-    out.me = { id: me.id, nick: nick_(me), nickname: cleanNick_(me.nickname), avatar: avatarOf_(me), contact: me.contact || '', country: me.country || '',
+    out.me = { id: me.id, username: me.username || '', has_pw: !!me.pw_hash, nick: nick_(me), nickname: cleanNick_(me.nickname), avatar: avatarOf_(me), contact: me.contact || '', country: me.country || '',
       manner: manner_(me, mx), complete: isComplete_(me), status: st };
     var cc = {}, mineIds = [], pending = 0, newC = 0;
     out.posts.forEach(function (p) {
@@ -624,7 +763,7 @@ function adminData_() {
   var mx = mannerCtx_({ posts: posts, apply: applies, comments: comments });
   return { ok: true,
     members: members.map(function (m) {
-      var o = {}; Object.keys(m).forEach(function (k) { if (k !== 'token') o[k] = m[k]; });
+      var o = {}; Object.keys(m).forEach(function (k) { if (!/^(token|pw_salt|pw_hash|verify_code|reset_code|reset_at)$/.test(k)) o[k] = m[k]; });
       o.nick = nick_(m); o.manner = manner_(m, mx); o.complete = isComplete_(m); return o;
     }),
     posts: posts.map(function (p) { var o = {}; Object.keys(p).forEach(function (k) { if (!/^(title|body)_(ko|en|zh)$/.test(k)) o[k] = p[k]; }); o.seats = seatsOf_(p, applies); return o; }),

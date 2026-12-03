@@ -15,15 +15,16 @@
 ## 구조
 | 경로 | 내용 |
 |---|---|
-| `index.html` `activities.html` `privacy.html` | 정적 페이지. 영어는 HTML 안, 번체(zh)·한국어(ko)는 `assets/i18n.js` 사전. 가입 버튼은 모두 `board.html?post=join` |
-| `apply.html` `local.html` | **긴 신청서 없앰(2026-12-03)**. 예전 주소(인스타 프로필 링크)는 `board.html?post=join`으로 이동(lang·utm 유지, local은 lang=ko). `assets/form.js`·i18n의 `ap_*`/`lc_*` 키는 안 씀(남겨 둠) |
+| `index.html` | **게시판 = 첫 화면이자 전부(2026-12-04)**. 예전 홈·활동 페이지 내용은 게시판 공지 4개(이용 방법·만남 규칙과 안전·자주 묻는 질문·LoKo.i 소개, `NOTICES` ko/en/zh, `?post=notice`·`notice-rules`·`notice-faq`·`notice-about`)로 옮김. 휴대폰 목록엔 공지 2개만 |
+| `board.html` `activities.html` `apply.html` `local.html` | 예전 주소 → `./`로 이동(주소 뒤 lang·utm·로그인 링크 `t` 유지, apply·local은 `post=join`, local은 lang=ko). 로그인 메일 링크(Code.gs `BOARD_URL` = board.html?t=)도 이걸로 동작 |
+| `privacy.html` | 개인정보처리방침(따로 남은 유일한 페이지). 문구는 `assets/i18n.js` 사전. `assets/form.js`·i18n의 `ap_*`/`lc_*`/홈 키는 안 씀(남겨 둠) |
 | `assets/match.js` `assets/trust.js` `assets/card.js` | 예전 신청서용 매칭 엔진·신청자 점검·소개 카드. **지금 게시판에선 안 씀**(테스트만 유지) |
 | `assets/analytics.js` | Umami(쿠키 없음). `config.js`의 `UMAMI_WEBSITE_ID`가 비면 꺼짐(민우 가입 대기) |
 | `assets/config.js` | ENDPOINT(Apps Script 웹 앱 URL), `GOOGLE_MAPS_KEY`(비면 OpenStreetMap 지도), `UMAMI_WEBSITE_ID` |
 | `assets/areamap.js` | 지도: 글쓰기 때 지역을 원(중심+반경)으로 고르고 글 보기에서 보여 줌. 구글 키 있으면 Google Maps JS, 없으면 Leaflet 1.9.4(cdnjs)+OSM 타일. 빨리 고르기 동네 11곳, 부산 16개 구·군 이름(ko/en/zh, 서버 `DISTRICTS`와 같은 키) |
 | `admin/` | 게시판 관리: 관리자 키로 회원·글·참여 신청·댓글 보기. 글 숨기기/살리기, 회원 정지/해제·사진 지우기·매너 조정(노쇼 −10 등), 댓글 숨기기 |
 | `apps-script/Code.gs` | 게시판 서버(2026-12-03 개편). 시트 탭 **회원 / 게시글 / 참여 신청 / 댓글**(id = 탭 첫 글자+줄 번호: M5·P5·A5·C5, 예전 탭 여행자 신청·현지인 등록·게시판 지원·게시판 댓글은 안 씀). doGet `?board=1&lang&t` 공개 목록, `?key=` 관리용(토큰 빼고). doPost `action`만 받음(모르는 건 거절). 가입=`board_signup`(이메일 → MailApp `?t=토큰` 링크, 처음이면 회원 `대기`, 등록 여부 안 알려 줌, 같은 이메일 1시간 3번·전체 60번) → `board_profile`(사진 필수 + 동의 3개 → `정상`). 글=`board_post`(kind traveler/local·cat·title≤60·body≤2000 자유·date_from~date_to(오늘 이후, 최대 60일)·lat/lng(부산 범위)·radius·room_size 2~12, 연락처 지움·데이트 표현 막음, 하루 5개·모집 중 5개, 수정 시 번역 캐시 지움), `board_post_status`(close/reopen/hide/show/delete). 끝난 지 30일 지난 글은 목록에서 빠짐 |
-| `board.html` | **게시판 = 가입·글쓰기·연결 전부**. 화면: 네이버 카페식 3단(왼쪽 내 정보+메뉴 트리, 가운데 펨코식 표, 오른쪽 달력 — 숫자 = 그날 날짜 범위에 걸친 모집 중 글), 휴대폰은 접기 + 오른쪽 아래 ✎ 글쓰기 버튼. 보기(`?post=`): `join`(이메일 시작=가입/로그인), `setup`(가입 마무리: 사진 필수·닉네임·연락 방법·국가 선택, 필수 동의 3개 빨간 *·모두 동의·안 하면 그 항목 빨간 테두리로 돌아감), `profile`, `write`/`edit-P5`(여행인/현지인·말머리·제목·자유 내용·날짜·지도·모집 인원), `notice`, 글 ID. 링크(`?t=`)는 localStorage `lokoi_board_t`에 저장. **방**: 글 = 방, 👥 채운 수(글쓴이 1 + 참여자)/모집 인원. 가입을 마친 누구나 참여 신청 → 글쓴이 수락/거절/내보내기 → 같은 방끼리만 연락 방법(프로필 `contact`)·모임 약속(`plan_*`, 07~21시, 숙소·집·술집 금지). 다 차면/날짜 지나면 자동 마감, 글쓴이 마감·내리기·삭제. 마감 글은 제목·마감만 회색. **댓글**: 가입 마친 사람(마감 글은 같은 방만), 연락처 지움·데이트 막음·하루 20개, 보는 사람 언어로 번역, 본인 삭제·글쓴이 숨기기·신고 2번 숨김. **매너 하트**: 회원 기준 50 시작, 같이 만난 방(약속 날짜 또는 끝 날짜 지남) 양쪽 +3, 받은 신고 −1, 신고 숨김 −2, `manner_adj`. 제목·내용은 보는 사람 언어(ko/en/zh-TW)로 번역해 `title_*`/`body_*`에 저장. 이메일은 어디에도 안 보임 |
+| (index.html 화면) | **게시판 = 가입·글쓰기·연결 전부**. 화면: 네이버 카페식 3단(왼쪽 내 정보+메뉴 트리, 가운데 펨코식 표, 오른쪽 달력 — 숫자 = 그날 날짜 범위에 걸친 모집 중 글), 휴대폰은 접기 + 오른쪽 아래 ✎ 글쓰기 버튼. 보기(`?post=`): `join`(이메일 시작=가입/로그인), `setup`(가입 마무리: 사진 필수·닉네임·연락 방법·국가 선택, 필수 동의 3개 빨간 *·모두 동의·안 하면 그 항목 빨간 테두리로 돌아감), `profile`, `write`/`edit-P5`(여행인/현지인·말머리·제목·자유 내용·날짜·지도·모집 인원), `notice`, 글 ID. 링크(`?t=`)는 localStorage `lokoi_board_t`에 저장. **방**: 글 = 방, 👥 채운 수(글쓴이 1 + 참여자)/모집 인원. 가입을 마친 누구나 참여 신청 → 글쓴이 수락/거절/내보내기 → 같은 방끼리만 연락 방법(프로필 `contact`)·모임 약속(`plan_*`, 07~21시, 숙소·집·술집 금지). 다 차면/날짜 지나면 자동 마감, 글쓴이 마감·내리기·삭제. 마감 글은 제목·마감만 회색. **댓글**: 가입 마친 사람(마감 글은 같은 방만), 연락처 지움·데이트 막음·하루 20개, 보는 사람 언어로 번역, 본인 삭제·글쓴이 숨기기·신고 2번 숨김. **매너 하트**: 회원 기준 50 시작, 같이 만난 방(약속 날짜 또는 끝 날짜 지남) 양쪽 +3, 받은 신고 −1, 신고 숨김 −2, `manner_adj`. 제목·내용은 보는 사람 언어(ko/en/zh-TW)로 번역해 `title_*`/`body_*`에 저장. 이메일은 어디에도 안 보임 |
 | `apps-script/Lib.gs` | 예전 match.js+trust.js 묶음. 지금 Code.gs는 안 씀(Apps Script 프로젝트에 남아 있어도 무해) |
 | `dm-agent/` | 인스타 DM·댓글 다국어 응대 서버(Node). **현재 보류**(배포 안 함) |
 | `tests/` | `node tests/match.test.js`(18) · `node tests/trust.test.js`(7) · `node dm-agent/test.js`(13) · `node tests/board.test.js`(15, 가짜 시트로 Code.gs 전체 흐름) |
@@ -48,10 +49,12 @@
 - 가입 간소화(2026-12-03, 민우 결정): 긴 신청서(설문) 없앰. 가입 = 이메일 본인 인증 + 프로필 사진(얼굴 아니어도 됨) + 필수 동의. 글은 자유 형식 + 날짜 + 여행인/현지인 + 지도에서 지역(원). 여행인/현지인은 글마다 고름, 누구나 아무 글에 참여 신청 가능. 지도는 구글 지도 희망 → 키 받기 전까지 OpenStreetMap.
 - 더 자세한 결정은 claude.ai 프로젝트 문서 `LoKo.i-결정-기록.md` 참고.
 
+- 첫 화면(2026-12-04, 민우 결정): 여러 화면 없이 게시판이 메인이자 끝. 이용 방법·규칙·FAQ·소개는 공지로.
+
 ## 프로필 링크
 - 여행자: `https://lokoikr.github.io/apply.html?utm_source=instagram&utm_medium=bio` (→ 게시판 가입 화면으로 이동)
 - 현지인: `https://lokoikr.github.io/local.html?lang=ko&utm_source=instagram&utm_medium=bio` (→ 같음, 한국어)
-- 바꿀 수 있으면 둘 다 `https://lokoikr.github.io/board.html?utm_source=instagram&utm_medium=bio` 하나로 충분.
+- 바꿀 수 있으면 둘 다 `https://lokoikr.github.io/?utm_source=instagram&utm_medium=bio` 하나로 충분.
 
 ## 남은 일
 - Umami 가입 후 Website ID → `assets/config.js`에 넣기.

@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>LoKo.i — 가입하기</title>
+<title>LoKo.i</title>
 <link rel="icon" type="image/png" href="assets/img/icon.png">
-<link rel="canonical" href="https://lokoikr.github.io/board.html">
+<link rel="canonical" href="https://lokoikr.github.io/">
 <script>
-  // 예전 신청서 주소(인스타 프로필 링크 포함) → 게시판 가입 화면으로. lang·utm 은 그대로 넘김
+  // 예전 주소 → LoKo.i 게시판(첫 화면). 주소 뒤 정보(lang·utm·로그인 링크 t)는 그대로 넘김
   (function () {
-    var q = new URLSearchParams(location.search); q.set('post', 'join');
-    
-    location.replace('board.html?' + q.toString());
+    var q = new URLSearchParams(location.search);
+    q.set('post', 'join');
+    var s = q.toString();
+    location.replace('./' + (s ? '?' + s : '') + location.hash);
   })();
 </script>
-<noscript><meta http-equiv="refresh" content="0; url=board.html?post=join"></noscript>
+<noscript><meta http-equiv="refresh" content="0; url=./?post=join"></noscript>
 </head>
 <body style="font-family:system-ui,sans-serif;padding:40px 20px;text-align:center">
-  <p>LoKo.i 게시판으로 이동해요… <a href="board.html?post=join">여기를 눌러 주세요</a> · <a href="board.html?post=join">Continue to the LoKo.i board</a></p>
+  <p><a href="./?post=join">LoKo.i 게시판으로 이동 · Continue to LoKo.i</a></p>
 </body>
 </html>

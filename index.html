@@ -269,7 +269,9 @@
   /* 로그인·프로필 */
   .auth { display: inline-flex; align-items: center; margin-right: 8px; }
   .auth-me { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: 700 14px var(--font-body); padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; max-width: 160px; }
-  .auth-me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .auth-me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .auth-me { max-width: none !important; flex: none; }
+  .auth-me .av { width: 22px; height: 22px; }
   .av { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
   .auth-page { max-width: 520px; }
   .auth-page input:not([type=file]):not([type=checkbox]) { font: 16px var(--font-body); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-height: 46px; }
@@ -282,7 +284,7 @@
   .pf-av img { width: 100%; height: 100%; object-fit: cover; }
   .pf-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .pf-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  @media (max-width: 759px) { .auth-me span { max-width: 80px; } .auth { margin-right: 4px; } }
+  @media (max-width: 759px) { .auth-me span { max-width: 110px; } .auth { margin-right: 4px; } }
   /* 접기 (휴대폰만) */
   .fold-toggle { display: none; }
   .pv-info > summary { display: none; }

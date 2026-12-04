@@ -15,7 +15,7 @@ ctx.LanguageApp = { translate: (text, from, to) => '[' + to + '] ' + text };
 ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: () => 'ADMIN' }) };
 ctx.MailApp = { sendEmail: m => mails.push(m) };
 ctx.CacheService = { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; },
-  getAll: ks => Object.fromEntries(ks.map(k => [k, cacheStore[k] == null ? null : cacheStore[k]])), putAll: o => Object.assign(cacheStore, o), removeAll: ks => ks.forEach(k => delete cacheStore[k]) }) };
+  getAll: ks => Object.fromEntries(ks.map(k => [k, cacheStore[k] == null ? null : cacheStore[k]])), putAll: o => Object.assign(cacheStore, o), removeAll: ks => ks.forEach(k => delete cacheStore[k]), remove: k => { delete cacheStore[k]; } }) };
 ctx.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
 ctx.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) };
 vm.createContext(ctx);
@@ -416,6 +416,21 @@ t('대댓글: 댓글에만 한 단계, 같은 글, 숨긴 댓글엔 안 됨', ()
   assert.strictEqual(cm.find(x => x.id === 'C3').parent, 'C2'); assert(!cm.find(x => x.id === 'C2').parent);
   ctx.boardCommentHide_({ token: b.token, comment_id: 'C2' });
   assert.strictEqual(J(ctx.boardComment_({ token: a.token, post_id: 'P2', text: '또', parent_id: 'C2' })).error, 'bad_parent');
+});
+
+t('큰 사진: 목록엔 작은 사진 + pid만, 누르면 ?photo= 로 받음. 사진 바꾸면 같이 바뀜', () => {
+  reset(); const a = member('amy');
+  const BIG = 'data:image/jpeg;base64,' + 'B'.repeat(30000), BIG2 = 'data:image/jpeg;base64,' + 'C'.repeat(30000);
+  assert(ctx.boardProfile_({ token: a.token, avatar: PIC, photo: BIG }).ok);
+  write(a.token); const w = find(board(''), 'P2').author;
+  assert.strictEqual(w.pid, 'M2'); assert(!JSON.stringify(board('')).includes('BBBB'), '목록엔 큰 사진 없음');
+  assert.strictEqual(J(ctx.doGet({ parameter: { photo: 'M2' } })).photo, BIG);
+  assert(ctx.boardProfile_({ token: a.token, avatar: PIC, photo: BIG2 }).ok);
+  assert.strictEqual(J(ctx.doGet({ parameter: { photo: 'M2' } })).photo, BIG2, '캐시도 바뀜');
+  assert(ctx.boardProfile_({ token: a.token, avatar: PIC }).ok);
+  assert(!find(board(''), 'P2').author.pid, '큰 사진 없이 바꾸면 비움');
+  assert.strictEqual(J(ctx.doGet({ parameter: { photo: 'M9' } })).ok, false);
+  assert(!J(ctx.doGet({ parameter: { key: 'ADMIN' } })).members[0].photo, '관리 화면엔 안 실음');
 });
 
 console.log(n + ' tests passed');

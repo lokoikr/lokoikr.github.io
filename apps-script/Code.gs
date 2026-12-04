@@ -22,7 +22,7 @@ function book_() {
 var COLUMNS = {
   member: ['joined_at', 'status', 'username', 'email', 'token', 'nickname', 'avatar', 'contact', 'country', 'lang', 'manner_adj',
     'agree_privacy', 'agree_safety', 'agree_adult', 'agreed_at', 'last_seen',
-    'verified_at', 'pw_salt', 'pw_hash', 'verify_code', 'reset_code', 'reset_at', 'bio'],
+    'verified_at', 'pw_salt', 'pw_hash', 'verify_code', 'reset_code', 'reset_at', 'bio', 'photo'],
   post: ['created_at', 'status', 'member_id', 'kind', 'cat', 'title', 'body', 'date_from', 'date_to', 'area', 'lat', 'lng', 'radius',
     'room_size', 'closed', 'plan_date', 'plan_time', 'plan_place', 'plan_note', 'lang', 'edited_at', 'views', 'meet_time', 'place',
     'title_ko', 'title_en', 'title_zh', 'body_ko', 'body_en', 'body_zh'],
@@ -34,6 +34,7 @@ var SHEET_NAMES = { member: '회원', post: '게시글', apply: '참여 신청',
 var BOARD_URL = 'https://lokoikr.github.io/board.html';
 var BOARD_LANGS = { ko: 'ko', en: 'en', zh: 'zh-TW' };
 var AVATAR_MAX = 30000;
+var PHOTO_MAX = 45000;   // 크게 보기용 사진(360px). 시트 칸 한도 50,000자 안쪽
 var POST_SHOWN = '보임';
 var COMMENT_SHOWN = '보임';
 var COMMENT_DAILY_MAX = 20;
@@ -88,6 +89,7 @@ function doGet(e) {
     }
     return json_(board_(p));
   }
+  if (p.photo) return ContentService.createTextOutput(photoGet_(p.photo)).setMimeType(ContentService.MimeType.JSON);
   if (!isAdmin_(p.key)) return json_({ ok: true, service: 'LoKo.i board' });
   return json_(adminData_());
 }
@@ -262,6 +264,19 @@ function avatarOf_(m) {
   var a = String(m.avatar || '');
   return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a) && a.length <= AVATAR_MAX ? a : '';
 }
+function photoOf_(m) {
+  var a = String(m.photo || '');
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a) && a.length <= PHOTO_MAX ? a : '';
+}
+// 프로필 카드용 큰 사진: 목록엔 작은 사진만 싣고, 누를 때 ?photo=M5 로 따로 받음(6시간 캐시)
+function photoGet_(id) {
+  var key = 'photo:' + String(id || '').replace(/[^A-Z0-9]/g, ''), hit = cacheGet_(key);
+  if (hit) return hit;
+  var m = rows_('member').filter(function (x) { return x.id === id; })[0];
+  var out = JSON.stringify(m && !isBlocked_(m) && isComplete_(m) && photoOf_(m) ? { ok: true, photo: photoOf_(m) } : { ok: false });
+  cachePut_(key, out, 21600);
+  return out;
+}
 function isBlocked_(m) { return /정지|탈퇴/.test(String(m.status || '')); }
 function isVerified_(m) { return !m.pw_hash || !!m.verified_at; }       // 비밀번호로 가입했으면 메일 인증까지 끝나야 함
 function isComplete_(m) { return isVerified_(m) && !!avatarOf_(m) && yes_(m.agree_privacy) && yes_(m.agree_safety) && yes_(m.agree_adult); }
@@ -273,6 +288,7 @@ function who_(m, mx) {
   if (!m) return { nick: '?', manner: 50 };
   var w = { nick: nick_(m), manner: manner_(m, mx) };
   if (avatarOf_(m)) w.avatar = avatarOf_(m);
+  if (photoOf_(m)) w.pid = m.id;
   if (m.country) w.country = String(m.country).slice(0, 40);
   if (m.bio) w.bio = String(m.bio).slice(0, 200);
   return w;
@@ -352,11 +368,11 @@ function boardRegister_(data) {
   if (!limit_('reg:all', 60) || !mailOk_(email)) return { ok: false, error: 'too_many' };
   var salt = newToken_(), code = newToken_(), lang = langKey_(data.lang);
   var row = { status: '대기', email: email, username: id, pw_salt: salt, pw_hash: hashPw_(pw, salt), verify_code: code,
-    nickname: nick, avatar: data.avatar, contact: String(data.contact || '').replace(/\s+/g, ' ').trim().slice(0, 80),
+    nickname: nick, avatar: data.avatar, photo: photoOf_({ photo: data.photo }), contact: String(data.contact || '').replace(/\s+/g, ' ').trim().slice(0, 80),
     country: country, bio: bio.v, lang: lang,
     agree_privacy: 'Yes', agree_safety: 'Yes', agree_adult: 'Yes', agreed_at: nowKst_() };
-  if (same) Object.keys(row).forEach(function (h) { setCell_('member', same.id, h, row[h], h === 'avatar' ? AVATAR_MAX : 2000); });
-  else { row.joined_at = nowKst_(); row.token = newToken_(); appendRow_('member', row, { avatar: AVATAR_MAX }); }
+  if (same) Object.keys(row).forEach(function (h) { setCell_('member', same.id, h, row[h], h === 'avatar' ? AVATAR_MAX : h === 'photo' ? PHOTO_MAX : 2000); });
+  else { row.joined_at = nowKst_(); row.token = newToken_(); appendRow_('member', row, { avatar: AVATAR_MAX, photo: PHOTO_MAX }); }
   sendMail_(email, lang, 'verifyS', 'verifyH', link_('verify=' + code));
   return { ok: true, sent: true };
 }
@@ -452,6 +468,7 @@ function boardProfile_(data) {
   if (data.avatar) {
     if (!avatarOf_({ avatar: data.avatar })) return { ok: false, error: 'bad_photo' };
     next.avatar = data.avatar;
+    next.photo = photoOf_({ photo: data.photo });          // 사진을 바꾸면 큰 사진도 같이 바꿈(없으면 비움)
   } else if (data.remove_avatar) return { ok: false, error: 'need_photo' };
   if (data.contact != null) next.contact = String(data.contact).replace(/\s+/g, ' ').trim().slice(0, 80);
   if (data.country != null) {
@@ -477,7 +494,8 @@ function boardProfile_(data) {
     next.agree_privacy = 'Yes'; next.agree_safety = 'Yes'; next.agree_adult = 'Yes'; next.agreed_at = nowKst_();
     next.status = '정상';
   }
-  Object.keys(next).forEach(function (h) { setCell_('member', me.id, h, next[h], h === 'avatar' ? AVATAR_MAX : 2000); });
+  Object.keys(next).forEach(function (h) { setCell_('member', me.id, h, next[h], h === 'avatar' ? AVATAR_MAX : h === 'photo' ? PHOTO_MAX : 2000); });
+  if (next.avatar != null) CacheService.getScriptCache().remove('photo:' + me.id + ':n');
   return { ok: true, complete: true };
 }
 
@@ -896,7 +914,7 @@ function adminData_() {
   var mx = mannerCtx_({ posts: posts, apply: applies, comments: comments });
   return { ok: true,
     members: members.map(function (m) {
-      var o = {}; Object.keys(m).forEach(function (k) { if (!/^(token|pw_salt|pw_hash|verify_code|reset_code|reset_at)$/.test(k)) o[k] = m[k]; });
+      var o = {}; Object.keys(m).forEach(function (k) { if (!/^(token|pw_salt|pw_hash|verify_code|reset_code|reset_at|photo)$/.test(k)) o[k] = m[k]; });
       o.nick = nick_(m); o.manner = manner_(m, mx); o.complete = isComplete_(m); return o;
     }),
     posts: posts.map(function (p) { var o = {}; Object.keys(p).forEach(function (k) { if (!/^(title|body)_(ko|en|zh)$/.test(k)) o[k] = p[k]; }); o.seats = seatsOf_(p, applies); return o; }),
@@ -912,7 +930,7 @@ function adminMember_(data) {
     setCell_('member', m.id, 'manner_adj', String(adj)); m.manner_adj = String(adj);
   }
   if (data.status === '정지' || data.status === '정상') setCell_('member', m.id, 'status', data.status === '정상' && !isComplete_(m) ? '대기' : data.status);
-  if (data.remove_avatar) setCell_('member', m.id, 'avatar', '');
+  if (data.remove_avatar) { setCell_('member', m.id, 'avatar', ''); setCell_('member', m.id, 'photo', ''); CacheService.getScriptCache().remove('photo:' + m.id + ':n'); }
   return { ok: true, manner: manner_(m, mannerCtx_({ posts: rows_('post'), apply: rows_('apply'), comments: rows_('comment') })) };
 }
 // 글: 숨기기 / 다시 보이기

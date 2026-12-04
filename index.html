@@ -626,6 +626,9 @@
     .bh { margin-bottom: 10px; padding: 14px 16px 12px; }
   }
   .pno { color: var(--ink-3); }
+  .pcard img.big.loading { filter: blur(2px); }
+  /* 새 글 N 배지: 네모 정가운데 */
+  .nw, .m1 .nw, .c-title .nw { display: inline-flex !important; align-items: center; justify-content: center; line-height: 1; letter-spacing: 0; padding: 0; text-align: center; vertical-align: 1px; box-sizing: border-box; }
 </style>
 </head>
 <body>
@@ -1192,10 +1195,20 @@
     }
     return box;
   }
+  var bigPhotos = {};
   function openPerson(w) {
     var bg = el('div', 'pcard-bg'), c = el('div', 'pcard'); c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', w.nick);
     var x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t('close')); c.appendChild(x);
-    if (w.avatar) { var im = el('img', 'big'); im.src = w.avatar; im.alt = w.nick; c.appendChild(im); } else c.appendChild(el('div', 'noimg', '👤'));
+    if (w.avatar) {
+      var im = el('img', 'big'); im.src = bigPhotos[w.pid] || w.avatar; im.alt = w.nick; c.appendChild(im);
+      // 큰 사진은 누를 때만 따로 받음 (목록을 가볍게)
+      if (w.pid && !bigPhotos[w.pid] && cfg.ENDPOINT) {
+        im.classList.add('loading');
+        fetch(cfg.ENDPOINT + '?photo=' + encodeURIComponent(w.pid)).then(function (r) { return r.json(); }).then(function (r) {
+          if (r && r.ok && r.photo) { bigPhotos[w.pid] = r.photo; im.src = r.photo; }
+        }).catch(function () {}).then(function () { im.classList.remove('loading'); });
+      }
+    } else c.appendChild(el('div', 'noimg', '👤'));
     var nm = el('div', 'nm'); var code = iso(w.country);
     if (code) { var f = el('span', 'fl fi fi-' + code); f.setAttribute('aria-hidden', 'true'); nm.appendChild(f); }
     nm.appendChild(document.createTextNode(w.nick)); nm.appendChild(heartNode(w.manner)); c.appendChild(nm);
@@ -1794,16 +1807,21 @@
     pv.appendChild(box); pageBottom(); setTimeout(function () { p1.focus(); }, 50);
   }
 
-  // 사진 → 160px 정사각 JPEG (≤28KB)
+  // 사진 → 작은 사진(120px, 목록용 ≤14KB) + 큰 사진(360px, 프로필 카드용 ≤44KB) 정사각 JPEG
   function toAvatar(file) {
     return new Promise(function (ok, no) {
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function () {
-        var S = 120, cv = document.createElement('canvas'); cv.width = cv.height = S;
         var m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
-        cv.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, S, S); URL.revokeObjectURL(url);
-        var q = 0.8, d = cv.toDataURL('image/jpeg', q); while (d.length > 14000 && q > 0.3) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); }
-        d.length > 14000 ? no() : ok(d);
+        function make(S, max, q) {
+          var cv = document.createElement('canvas'); cv.width = cv.height = S;
+          var g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, sx, sy, m, m, 0, 0, S, S);
+          var d = cv.toDataURL('image/jpeg', q); while (d.length > max && q > 0.3) { q -= 0.08; d = cv.toDataURL('image/jpeg', q); }
+          return d.length > max ? '' : d;
+        }
+        var small = make(120, 14000, 0.8), big = make(360, 44000, 0.86) || make(280, 44000, 0.8);
+        URL.revokeObjectURL(url);
+        small ? ok({ small: small, big: big }) : no();
       };
       img.onerror = function () { no(); }; img.src = url;
     });
@@ -1816,7 +1834,7 @@
     var col = el('div', 'pf-col'), fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true;
     var pick = el('button', 'btn btn-line btn-sm'); pick.type = 'button';
     pick.addEventListener('click', function () { fi.click(); }); av.addEventListener('click', function () { fi.click(); }); av.style.cursor = 'pointer';
-    fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; if (!f) return; toAvatar(f).then(function (d) { st.pic = d; st.changed = true; drawAv(); pf.classList.remove('invalid'); }, function () { err.textContent = t('bad_photo'); err.hidden = false; }); });
+    fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; if (!f) return; toAvatar(f).then(function (d) { st.pic = d.small; st.big = d.big; st.changed = true; drawAv(); pf.classList.remove('invalid'); }, function () { err.textContent = t('bad_photo'); err.hidden = false; }); });
     col.appendChild(pick); col.appendChild(fi); row.appendChild(col); pf.appendChild(row); pf.appendChild(el('p', 'hint', t('photoHint'))); box.appendChild(pf);
     drawAv();
     var nf = fieldBox(t('nickL'), false), ni = el('input'); ni.maxLength = 16; ni.value = me.nickname || ''; ni.placeholder = me.nick || ''; nf.appendChild(ni); nf.appendChild(el('p', 'hint', t('nickHint'))); box.appendChild(nf);
@@ -1825,7 +1843,7 @@
     var cf = fieldBox(t('contactL'), false), ci = el('input'); ci.maxLength = 80; ci.value = me.contact || ''; ci.placeholder = t('contactPh'); cf.appendChild(ci); cf.appendChild(el('p', 'hint', t('contactHint'))); box.appendChild(cf);
     return { st: st, photoField: pf, countryField: kf, bioField: of, country: function () { return ks.value; },
       errMap: function (e) { return e === 'need_photo' || e === 'bad_photo' ? pf : e === 'need_country' ? kf : e === 'bad_bio' ? of : e === 'bad_nick' ? nf : null; },
-      body: function () { var b = { nickname: ni.value.trim(), contact: ci.value.trim(), country: ks.value, bio: bi.value.trim(), lang: lang }; if (st.changed) b.avatar = st.pic; return b; } };
+      body: function () { var b = { nickname: ni.value.trim(), contact: ci.value.trim(), country: ks.value, bio: bi.value.trim(), lang: lang }; if (st.changed) { b.avatar = st.pic; b.photo = st.big || ''; } return b; } };
   }
 
   // 가입 마무리: 사진(필수) + 필수 동의 3개 (빨간 *, 안 하면 그 항목으로 돌아감)

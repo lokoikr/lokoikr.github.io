@@ -23,7 +23,7 @@ var COLUMNS = {
     'agree_privacy', 'agree_safety', 'agree_adult', 'agreed_at', 'last_seen',
     'verified_at', 'pw_salt', 'pw_hash', 'verify_code', 'reset_code', 'reset_at'],
   post: ['created_at', 'status', 'member_id', 'kind', 'cat', 'title', 'body', 'date_from', 'date_to', 'area', 'lat', 'lng', 'radius',
-    'room_size', 'closed', 'plan_date', 'plan_time', 'plan_place', 'plan_note', 'lang', 'edited_at',
+    'room_size', 'closed', 'plan_date', 'plan_time', 'plan_place', 'plan_note', 'lang', 'edited_at', 'views',
     'title_ko', 'title_en', 'title_zh', 'body_ko', 'body_en', 'body_zh'],
   apply: ['applied_at', 'status', 'post_id', 'from_id', 'message', 'message_tr', 'decided_at'],
   comment: ['created_at', 'status', 'post_id', 'from_id', 'text', 'reports', 'reporters', 'text_ko', 'text_en', 'text_zh']
@@ -64,7 +64,7 @@ function doPost(e) {
     var fn = ACTIONS[data.action];
     if (!fn) return json_({ ok: false, error: 'unknown action' });
     var res = fn(data);
-    if (res && res.ok && !/^board_(login|find_id|reset_request|resend)$/.test(data.action)) bumpBoard_();
+    if (res && res.ok && !/^board_(login|find_id|reset_request|resend|view)$/.test(data.action)) bumpBoard_();
     return json_(res);
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -102,6 +102,7 @@ var ACTIONS = {
   board_profile: function (d) { return boardProfile_(d); },
   board_post: function (d) { return boardPost_(d); },
   board_post_status: function (d) { return boardPostStatus_(d); },
+  board_view: function (d) { return boardView_(d); },
   board_apply: function (d) { return boardApply_(d); },
   board_join_answer: function (d) { return boardJoinAnswer_(d); },
   board_leave: function (d) { return boardLeave_(d); },
@@ -554,6 +555,23 @@ function boardPost_(data) {
   return { ok: true, id: appendRow_('post', c.row) };
 }
 
+// 조회수: 글쓴이 본인은 빼고, 같은 사람(회원 id 또는 기기 id)은 6시간에 한 번만 셈
+function boardView_(data) {
+  var p = postRow_(data.post_id);
+  if (!p || String(p.status || '').trim() !== POST_SHOWN) return { ok: false, error: 'invalid' };
+  var me = data.token ? meOf_(data.token, rows_('member')) : null;
+  if (me && me.id === p.member_id) return { ok: true, own: true };
+  var vid = String(data.vid || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (!me && vid.length < 8) return { ok: false, error: 'invalid' };
+  var who = me ? 'm' + me.id : 'v' + vid;
+  if (!limit_('view:' + p.id + ':' + who, 1, 21600)) return { ok: true, dup: true };
+  var n = (parseInt(p.views, 10) || 0) + 1;
+  setCell_('post', p.id, 'views', String(n));
+  // 목록 캐시는 조회 때문에는 1분에 한 번만 지움(조회마다 지우면 목록이 계속 느려짐)
+  if (limit_('viewbump', 1, 60)) bumpBoard_();
+  return { ok: true, views: n };
+}
+
 // 내 글: 마감(close) / 다시 모집(reopen) / 내리기(hide) / 올리기(show) / 지우기(delete)
 function boardPostStatus_(data) {
   var me = meOf_(data.token, rows_('member'));
@@ -587,7 +605,7 @@ function board_(params) {
   var shown = visiblePosts_(posts, byM, today);
   // 내가 내린 글은 나한테만 보임
   if (me) posts.forEach(function (p) { if (p.member_id === me.id && p.status === '내림' && shown.indexOf(p) === -1) shown.push(p); });
-  var out = { ok: true, lang: lang, posts: shown.map(function (p) { return postOut_(p, byM, applies, mx, lang, today); })
+  var out = { ok: true, lang: lang, members_n: members.filter(function (m) { return isComplete_(m) && !isBlocked_(m); }).length, posts: shown.map(function (p) { return postOut_(p, byM, applies, mx, lang, today); })
     .sort(function (a, b) { return a.created < b.created ? 1 : a.created > b.created ? -1 : 0; }) };
   var ownerOf = {}; shown.forEach(function (p) { ownerOf[p.id] = p.member_id; });
   attachComments_(out.posts, comments, byM, lang, me, mx, ownerOf);
@@ -630,7 +648,7 @@ function postOut_(p, byM, applies, mx, lang, today) {
   var seats = seatsOf_(p, applies);
   var o = { id: p.id, kind: p.kind, cat: p.cat || 'companion', created: p.created_at || '', posted: String(p.created_at || '').slice(0, 10),
     date_from: p.date_from, date_to: p.date_to, area: p.area, lat: parseFloat(p.lat), lng: parseFloat(p.lng), radius: parseInt(p.radius, 10) || 1500,
-    title_src: p.title, body_src: p.body, title: translate_('post', p, 'title_' + lang, p.title, lang), body: translate_('post', p, 'body_' + lang, p.body, lang),
+    views: parseInt(p.views, 10) || 0, title_src: p.title, body_src: p.body, title: translate_('post', p, 'title_' + lang, p.title, lang), body: translate_('post', p, 'body_' + lang, p.body, lang),
     author: who_(byM[p.member_id], mx), seats: seats };
   if (p.edited_at) o.edited = p.edited_at;
   if (!isOpen_(p, applies, today)) o.closed = true;

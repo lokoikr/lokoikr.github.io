@@ -342,4 +342,23 @@ t('속도: 로그인 안 한 목록은 캐시에서, 무엇이든 바뀌면 캐�
   ctx.rows_ = orig;
 });
 
+t('조회수: 글쓴이 본인은 안 셈, 같은 사람은 6시간에 한 번, 로그인 안 한 사람은 기기 id로', () => {
+  reset(); const a = member('amy'), b = member('bob'); write(a.token);
+  assert.strictEqual(J(ctx.boardView_({ post_id: 'P2', token: a.token })).own, true);
+  assert(ctx.boardView_({ post_id: 'P2', token: b.token }).ok);
+  assert.strictEqual(J(ctx.boardView_({ post_id: 'P2', token: b.token })).dup, true);
+  assert(ctx.boardView_({ post_id: 'P2', vid: 'device-123456' }).ok);
+  assert.strictEqual(J(ctx.boardView_({ post_id: 'P2', vid: 'x' })).error, 'invalid');
+  assert.strictEqual(board('').posts[0].views, 2);
+  assert.strictEqual(board('').members_n, 2);
+  // 조회 때문에 목록 캐시는 1분에 한 번만 지움
+  ctx.doGet({ parameter: { board: '1', lang: 'ko' } }); assert(cacheStore['board:ko:n'], '캐시 있음');
+  assert.strictEqual(cacheStore['viewbump'], '1', '방금 조회로 1분 표시가 있음');
+  ctx.doPost({ postData: { contents: JSON.stringify({ action: 'board_view', post_id: 'P2', vid: 'device-999999' }) } });
+  assert(cacheStore['board:ko:n'], '1분 안의 조회는 캐시를 안 지움');
+  delete cacheStore['viewbump'];
+  ctx.doPost({ postData: { contents: JSON.stringify({ action: 'board_view', post_id: 'P2', vid: 'device-888888' }) } });
+  assert(!cacheStore['board:ko:n'], '1분 지나면 지워서 새 조회수가 보임');
+});
+
 console.log(n + ' tests passed');

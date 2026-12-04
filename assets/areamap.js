@@ -1,5 +1,6 @@
 /* LoKo.i 지도: 글쓰기에서 '만날 지역'을 원으로 고르고, 글 보기에서 보여 줌.
- * - assets/config.js 의 GOOGLE_MAPS_KEY 가 있으면 구글 지도, 비어 있으면 OpenStreetMap(Leaflet, 키 필요 없음).
+ * - assets/config.js 의 GOOGLE_MAPS_KEY 가 있으면 구글 지도, 비어 있으면 OpenFreeMap(MapLibre GL, 키·등록 필요 없음).
+ *   (2026-12-04: OSM 타일 서버가 403으로 막아서 Leaflet+OSM 타일은 뺌)
  * - 정확한 주소가 아니라 '동네 범위'만 고르게 함(숙소·집 위치를 올리지 않게).
  */
 (function () {
@@ -58,8 +59,19 @@
       loadScript('https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(cfg.GOOGLE_MAPS_KEY) + '&callback=__lokoGm&region=KR&language=' + (lang === 'zh' ? 'zh-TW' : lang)).catch(no);
     });
   }
-  var LV = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
-  function loadLeaflet() { loadCss(LV + 'leaflet.min.css'); return window.L ? Promise.resolve() : loadScript(LV + 'leaflet.min.js'); }
+  // 키 없이 쓰는 지도: OpenFreeMap(오픈스트리트맵 데이터, 무료·등록 없음·상업 이용 가능) + MapLibre GL
+  var ML = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/';
+  function loadMapLibre() { loadCss(ML + 'maplibre-gl.min.css'); return window.maplibregl ? Promise.resolve() : loadScript(ML + 'maplibre-gl.min.js'); }
+  function circleGeo(a) {                                   // 원(중심 + 반경 m) → 64각형
+    var pts = [], k = a.radius / 111320, kx = k / Math.cos(a.lat * Math.PI / 180);
+    for (var i = 0; i <= 64; i++) { var t = i / 64 * 2 * Math.PI; pts.push([a.lng + kx * Math.cos(t), a.lat + k * Math.sin(t)]); }
+    return { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } }, { type: 'Feature', geometry: { type: 'Point', coordinates: [a.lng, a.lat] } }] };
+  }
+  // 지명: 보는 사람 언어로(없으면 현지 이름)
+  function nameExpr(lang) {
+    var keys = lang === 'ko' ? ['name:ko'] : lang === 'zh' ? ['name:zh-Hant', 'name:zh'] : ['name:en', 'name:latin'];
+    return ['coalesce'].concat(keys.map(function (k) { return ['get', k]; })).concat([['get', 'name']]);
+  }
 
   var BLUE = '#085CF0';
   // 지도 하나 만들기 → { setArea(v), onPick(fn) }
@@ -79,20 +91,29 @@
         };
       });
     }
-    return loadLeaflet().then(function () {
-      var map = L.map(el, { center: [c0.lat, c0.lng], zoom: v ? zoomFor(r0) : 11, scrollWheelZoom: interactive, attributionControl: true, maxBounds: [[BOX.minLat - .2, BOX.minLng - .2], [BOX.maxLat + .2, BOX.maxLng + .2]] });
-      // OSM 타일 서버는 어느 사이트인지(Referer) 없으면 403으로 막음 → 사이트 주소(경로 빼고)만 보냄
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-      var circle = null, dot = null, cb = null;
-      function draw(a) {
-        if (!circle) { circle = L.circle([a.lat, a.lng], { radius: a.radius, color: BLUE, weight: 2, fillOpacity: 0.15, interactive: false }).addTo(map); dot = L.circleMarker([a.lat, a.lng], { radius: 5, color: '#fff', weight: 2, fillColor: BLUE, fillOpacity: 1, interactive: false }).addTo(map); }
-        else { circle.setLatLng([a.lat, a.lng]); circle.setRadius(a.radius); dot.setLatLng([a.lat, a.lng]); }
+    return loadMapLibre().then(function () {
+      var map = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/liberty', center: [c0.lng, c0.lat], zoom: v ? zoomFor(r0) - 0.6 : 10.4,
+        maxBounds: [[BOX.minLng - .3, BOX.minLat - .3], [BOX.maxLng + .3, BOX.maxLat + .3]], attributionControl: { compact: true }, cooperativeGestures: !interactive, dragRotate: false, pitchWithRotate: false });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+      map.touchZoomRotate.disableRotation();
+      var cur = v, cb = null, ready = false;
+      function draw() {
+        if (!ready || !cur) return;
+        var src = map.getSource('area');
+        if (src) { src.setData(circleGeo(cur)); return; }
+        map.addSource('area', { type: 'geojson', data: circleGeo(cur) });
+        map.addLayer({ id: 'area-fill', type: 'fill', source: 'area', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': BLUE, 'fill-opacity': 0.14 } });
+        map.addLayer({ id: 'area-line', type: 'line', source: 'area', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': BLUE, 'line-width': 2 } });
+        map.addLayer({ id: 'area-dot', type: 'circle', source: 'area', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 5, 'circle-color': BLUE, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
       }
-      if (v) draw(v);
-      if (interactive) map.on('click', function (e) { if (cb) cb(e.latlng.lat, e.latlng.lng); });
-      setTimeout(function () { map.invalidateSize(); }, 50);
+      map.on('load', function () {
+        ready = true;
+        map.getStyle().layers.forEach(function (l) { if (l.type === 'symbol' && l.layout && l.layout['text-field']) { try { map.setLayoutProperty(l.id, 'text-field', nameExpr(lang)); } catch (e) {} } });
+        draw();
+      });
+      if (interactive) { map.on('click', function (e) { if (cb) cb(e.lngLat.lat, e.lngLat.lng); }); map.getCanvas().style.cursor = 'crosshair'; }
       return {
-        setArea: function (a, fit) { draw(a); if (fit) map.setView([a.lat, a.lng], zoomFor(a.radius)); },
+        setArea: function (a, fit) { cur = a; draw(); if (fit) map.easeTo({ center: [a.lng, a.lat], zoom: zoomFor(a.radius) - 0.6, duration: 400 }); },
         onPick: function (fn) { cb = fn; }
       };
     });
@@ -100,7 +121,7 @@
 
   window.LokoMap = {
     name: name, nearest: nearest, inBusan: inBusan, spots: function (lang) { return SPOTS.map(function (s) { return { key: s[0], label: s[1 + li(lang)], lat: s[4], lng: s[5], radius: s[6] }; }); },
-    provider: function () { return useGoogle() ? 'google' : 'osm'; },
+    provider: function () { return useGoogle() ? 'google' : 'openfreemap'; },
     // 글 보기: 원만 보여 줌
     view: function (el, v, lang) { return make(el, v, lang, false); },
     // 글쓰기: 지도를 누르면 그 자리로 원이 옮겨짐. onChange({lat,lng,radius,area})

@@ -154,7 +154,7 @@
   .cm-h .c-who { font-size: 13px; }
   .au-tag { font-size: 11px; font-weight: 700; color: #fff; background: #085CF0; border-radius: 4px; padding: 0 5px; }
   .cm-h .tm { margin-left: auto; font-size: 12px; }
-  .cm p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .cm p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
   .cm .orig { margin: 2px 0 0; font-size: 12px; }
   .cm-act { display: flex; gap: 10px; margin-top: 4px; }
   .cm-act button { all: unset; cursor: pointer; font-size: 12px; color: var(--ink-3); min-height: 28px; }
@@ -193,7 +193,7 @@
   .mem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; }
   .mem.me { background: #F6F8FD; }
   .mem .c-who { font-size: 13px; }
-  .mem .ct { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); word-break: break-all; }
+  .mem .ct { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
   .mem .ct b { color: var(--ink-3); font-weight: 600; font-size: 12px; flex: none; }
   .mini { all: unset; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--accent-ink); border: 1px solid #C9D6FF; border-radius: 8px; padding: 3px 8px; flex: none; }
   .mini.warn { color: #C92A2A; border-color: #FFC9C9; }
@@ -236,7 +236,7 @@
   .cm-act .add-mem { color: #085CF0; font-weight: 700; }
   .cm-act .leftnote { font-size: 12px; color: var(--ink-3); }
   .tag.mem-tag { font-size: 11px; font-weight: 700; color: #0B7A3B; background: #E3F6EA; border-radius: 4px; padding: 0 5px; }
-  .pcard .bio { font-size: 13.5px; color: var(--ink); margin: 10px 0 0; line-height: 1.55; white-space: pre-wrap; word-break: break-word; text-align: left; background: var(--bg-soft); border-radius: 10px; padding: 9px 11px; }
+  .pcard .bio { font-size: 13.5px; color: var(--ink); margin: 10px 0 0; line-height: 1.55; white-space: pre-wrap; text-align: left; background: var(--bg-soft); border-radius: 10px; padding: 9px 11px; }
   .pcard .bio.none { color: var(--ink-3); text-align: center; }
   /* 카페형 3단: 왼쪽(내 정보·메뉴) · 가운데(목록/글) · 오른쪽(달력) — 양옆은 스크롤해도 따라옴 */
   .bd { max-width: 1320px; }
@@ -419,7 +419,7 @@
   .agd summary { cursor: pointer; list-style: none; display: inline; } .agd summary::-webkit-details-marker { display: none; }
   .agd[open] summary { display: none; } .agd p { margin: 4px 0; line-height: 1.5; }
   .agi { display: flex; flex-wrap: wrap; align-items: flex-start; } .agi .check { flex: 1 1 auto; } .agd { margin: 10px 0 0 6px; }
-  .pv-note { white-space: pre-wrap; word-break: break-word; }
+  .pv-note { white-space: pre-wrap; }
   .own-act { flex-wrap: wrap; }
   .btn.warn { color: #C92A2A; }
   .wbtn { flex: none; }
@@ -493,7 +493,7 @@
   .trans svg { width: 16px; height: 16px; }
   @media (max-width: 520px) { .trans span { display: none; } }
   .menubar { display: flex; gap: 2px; background: #0B1A5C; border-radius: 0 0 14px 14px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; margin-top: -1px; }
-  .bh { border-radius: 14px 14px 0 0 !important; }
+  .bh { border-radius: 14px !important; margin-bottom: 14px; }
   .menubar::-webkit-scrollbar { display: none; }
   .menubar button { all: unset; cursor: pointer; color: #DCE4FF; font-size: 13.5px; font-weight: 600; padding: 10px 10px; white-space: nowrap; border-bottom: 2px solid transparent; }
   .menubar button:hover { color: #fff; }
@@ -575,7 +575,7 @@
     .mth.none { display: grid; place-items: center; font-size: 20px; }
     .mb { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .m1 { display: block; line-height: 1.4; font-size: 15px; }
-    .m1 .tt { display: inline; font-weight: 600; color: var(--ink); word-break: break-word; }
+    .m1 .tt { display: inline; font-weight: 600; color: var(--ink); }
     .m1 .cmt-n { margin-left: 3px; }
     .m1 .seat, .m1 .nw, .m1 .tag, .m1 .st { display: inline-block; margin-left: 5px; vertical-align: 1px; }
     .m1 .seat { font-size: 11px; padding: 0 6px; }
@@ -603,6 +603,29 @@
     .bopts select { font-size: 12.5px; }
     #auth .hlink:first-child { display: inline-flex !important; }
   }
+  /* 줄바꿈: 단어 중간에서 끊지 않음(한국어·영어). 중국어는 글자 단위가 자연스러워 그대로 */
+  html:not([lang^="zh"]) body { word-break: keep-all; }
+  body { overflow-wrap: break-word; }
+  p, .hint, .msg-info, .msg-ok, .rules-mini, .foot-note { text-wrap: pretty; }
+  /* 휴대폰 '여행테마' (날짜로 찾기와 같은 모양, 작은 글씨) */
+  .theme-mob { display: none; }
+  @media (max-width: 759px) {
+    .theme-mob { display: block; border: 1px solid var(--line); border-radius: 12px; margin: 0 0 8px; }
+    .theme-mob summary { cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 14px; }
+    .theme-mob .tm-cur { float: right; font-size: 12.5px; font-weight: 600; color: #085CF0; margin-top: 1px; }
+    .theme-mob .tm-body { padding: 0 8px 8px; display: flex; flex-direction: column; }
+    .theme-mob .tm-body button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+    .theme-mob .tm-body button.lv2 { padding-left: 20px; }
+    .theme-mob .tm-body button[aria-current=true] { background: #050A34; color: #fff; font-weight: 700; }
+    .theme-mob .tm-body button[aria-current=true] .cat { color: #fff; }
+    .theme-mob .tm-body .cat { font-size: 13.5px; }
+    .theme-mob .tm-body .cnt { margin-left: auto; font: 600 12px var(--font-body); color: var(--ink-3); }
+    .theme-mob .tm-body button[aria-current=true] .cnt { color: #AFE9FD; }
+    .cal-mob { margin-bottom: 10px !important; }
+    .viewing-post .theme-mob { display: none; }
+    .bh { margin-bottom: 10px; padding: 14px 16px 12px; }
+  }
+  .pno { color: var(--ink-3); }
 </style>
 </head>
 <body>
@@ -621,11 +644,11 @@
   </div>
 </header>
 <main class="wrap bd" id="main">
-  <div class="bh"><div><h1><span data-t="title"></span><i aria-hidden="true"></i></h1><p class="sub" data-t="sub"></p></div><span class="stat" id="stat"></span></div>
-  <nav class="menubar" id="menubar" aria-label="Boards"></nav>
+  <div class="bh"><div><h1><span data-t="title"></span><i aria-hidden="true"></i></h1><p class="sub" data-t="sub"></p></div></div>
   <div class="cafe">
     <aside class="side-l" aria-label="My info and menu"><div class="stick"><div id="prof"></div><div id="sideAct"></div><nav id="tree"></nav><div id="calL" class="cal-side"></div></div></aside>
     <section class="center" id="center">
+      <nav class="theme-mob" id="treeM" aria-label="Themes"></nav>
       <details class="cal-mob" id="calMwrap"><summary data-t="calT"></summary><div id="calM"></div></details>
       <div id="top"></div>
       <div id="dayChip"></div>
@@ -689,7 +712,7 @@
       myInfo: '내 정보', noLinkT: '로그인하고 함께해요', noAccount: '이메일 인증과 프로필 사진만 있으면 가입 끝.', joinBtn: '가입 · 로그인',
       goMine: '내 글', myCmts: '내가 쓴 댓글', myRooms: '참여 중인 방', myReqs: '신청한 글', reqs: '참여 신청',
       treeAll: '전체글', treeT: '여행인 글', treeL: '현지인 글', treeCats: '말머리', treeMe: '내 활동', mine: '참여 중인 글', myPosts: '내가 쓴 글',
-      calT: '📅 날짜로 찾기', calHint: '숫자는 그날 만날 수 있는 글 수예요. 누르면 그날 글만 보여요.', dayN: '{d} 글 {n}개', clearDay: '날짜 해제',
+      themeT: '🧭 여행테마', calT: '📅 날짜로 찾기', calHint: '숫자는 그날 만날 수 있는 글 수예요. 누르면 그날 글만 보여요.', dayN: '{d} 글 {n}개', clearDay: '날짜 해제',
       searchSort: '검색·정렬', search: '검색 (제목·내용·지역)', sortNew: '최신순', sortSoon: '날짜 가까운 순', openOnly: '모집중만',
       c_all: '전체', c_meal: '식사', c_companion: '동행', c_sport: '운동·직관', c_culture: '문화·체험', c_family: '가족',
       h_no: '번호', h_cat: '말머리', h_title: '제목', h_who: '작성자', h_when: '플랜', h_date: '작성일', h_st: '상태',
@@ -771,7 +794,7 @@
       myInfo: 'My info', noLinkT: 'Log in to join in', noAccount: 'Just confirm your email and add a profile photo.', joinBtn: 'Sign up · Log in',
       goMine: 'My posts', myCmts: 'My comments', myRooms: 'Groups I joined', myReqs: 'My requests', reqs: 'Join requests',
       treeAll: 'All posts', treeT: 'Travelers', treeL: 'Locals', treeCats: 'Categories', treeMe: 'My activity', mine: 'Joined', myPosts: 'My posts',
-      calT: '📅 Find by date', calHint: 'Numbers show posts for that day. Tap a date to see only those.', dayN: '{d}: {n} posts', clearDay: 'Clear date',
+      themeT: '🧭 Travel themes', calT: '📅 Find by date', calHint: 'Numbers show posts for that day. Tap a date to see only those.', dayN: '{d}: {n} posts', clearDay: 'Clear date',
       searchSort: 'Search & sort', search: 'Search (title, text, area)', sortNew: 'Newest', sortSoon: 'Soonest date', openOnly: 'Open only',
       c_all: 'All', c_meal: 'Meal', c_companion: 'Explore', c_sport: 'Sports', c_culture: 'Culture', c_family: 'Family',
       h_no: 'No.', h_cat: 'Type', h_title: 'Title', h_who: 'Author', h_when: 'Plan', h_date: 'Posted', h_st: 'Status',
@@ -853,7 +876,7 @@
       myInfo: '我的資訊', noLinkT: '登入一起參加', noAccount: '只要驗證電子郵件和上傳大頭貼就完成註冊。', joinBtn: '註冊 · 登入',
       goMine: '我的貼文', myCmts: '我的留言', myRooms: '已加入的團', myReqs: '已申請的貼文', reqs: '加入申請',
       treeAll: '全部貼文', treeT: '旅人貼文', treeL: '在地人貼文', treeCats: '分類', treeMe: '我的活動', mine: '已加入', myPosts: '我的貼文',
-      calT: '📅 用日期找', calHint: '數字是當天可以見面的貼文數。點日期只看那天的貼文。', dayN: '{d}：{n} 篇', clearDay: '取消日期',
+      themeT: '🧭 旅遊主題', calT: '📅 用日期找', calHint: '數字是當天可以見面的貼文數。點日期只看那天的貼文。', dayN: '{d}：{n} 篇', clearDay: '取消日期',
       searchSort: '搜尋・排序', search: '搜尋（標題、內容、地區）', sortNew: '最新', sortSoon: '日期最近', openOnly: '只看徵求中',
       c_all: '全部', c_meal: '吃飯', c_companion: '同行', c_sport: '運動·看球', c_culture: '文化體驗', c_family: '親子',
       h_no: '編號', h_cat: '分類', h_title: '標題', h_who: '作者', h_when: '計畫', h_date: '發文日', h_st: '狀態',
@@ -1280,20 +1303,6 @@
     f.appendChild(i); f.appendChild(b); box.appendChild(f);
   }
   // 표지 아래 메뉴줄
-  function renderMenubar() {
-    var nav = document.getElementById('menubar'); nav.textContent = '';
-    var items = [['how', '📢 ' + notices()[0].t.replace(/^\[[^\]]*\]\s*/, ''), function () { openNotice('how'); }],
-      ['all', t('treeAll'), function () { state.tab = 'all'; state.cat = 'all'; }], ['traveler', t('treeT'), function () { state.tab = 'traveler'; state.cat = 'all'; }], ['local', t('treeL'), function () { state.tab = 'local'; state.cat = 'all'; }]];
-    CATS.forEach(function (c) { items.push(['c:' + c, t('c_' + c), function () { state.cat = c; state.tab = 'all'; }]); });
-    var curKey = state.cat !== 'all' ? 'c:' + state.cat : state.tab;
-    items.forEach(function (x, i) {
-      if (i) nav.appendChild(el('span', 'dot', '·'));
-      var b = el('button', null, x[1]); b.type = 'button'; b.setAttribute('aria-current', String(!state.view && x[0] === curKey));
-      b.addEventListener('click', function () { if (x[0] === 'how') return x[2](); x[2](); state.page = 1; toList(); });
-      nav.appendChild(b);
-    });
-  }
-
   // 왼쪽: 네비게이션 트리 (전체 → 여행인/현지인, 말머리, 내 활동)
   function renderTree() {
     var nav = document.getElementById('tree'); nav.textContent = ''; nav.className = 'card tree' + (state.treeOpen ? ' open' : '');
@@ -1324,6 +1333,33 @@
     tg.appendChild(document.createTextNode(/^(📋|📝|📨)/.test(curLabel) ? curLabel : '📂 ' + curLabel)); tg.appendChild(el('span', 'cnt', String(curN))); tg.appendChild(el('span', 'arr', '▼'));
     tg.addEventListener('click', function () { state.treeOpen = !state.treeOpen; nav.classList.toggle('open', state.treeOpen); tg.setAttribute('aria-expanded', String(state.treeOpen)); });
     nav.appendChild(tg); nav.appendChild(body);
+  }
+
+  // 휴대폰: '여행테마'를 누르면 아래로 세로 목록 (날짜로 찾기와 같은 모양)
+  function renderThemeM() {
+    var nav = document.getElementById('treeM'); if (!nav) return; nav.textContent = '';
+    var posts = data.posts || [], d = el('details'), body = el('div', 'tm-body'), cur = '';
+    if (state.themeOpen) d.open = true;
+    d.addEventListener('toggle', function () { state.themeOpen = d.open; });
+    function node(label, n, on, fn, catKey, lv2) {
+      var b = el('button', lv2 ? 'lv2' : null); b.type = 'button'; b.setAttribute('aria-current', String(!!on));
+      if (catKey) b.appendChild(catNode(catKey)); else b.appendChild(document.createTextNode(label));
+      b.appendChild(el('span', 'cnt', String(n)));
+      if (on) cur = catKey ? t('c_' + catKey) : label;
+      b.addEventListener('click', function () { fn(); state.page = 1; state.themeOpen = false; toList(); });
+      body.appendChild(b);
+    }
+    node(t('treeAll'), posts.length, state.tab === 'all' && state.cat === 'all', function () { state.tab = 'all'; state.cat = 'all'; });
+    node(t('treeT'), posts.filter(function (p) { return p.kind === 'traveler'; }).length, state.tab === 'traveler' && state.cat === 'all', function () { state.tab = 'traveler'; state.cat = 'all'; }, null, true);
+    node(t('treeL'), posts.filter(function (p) { return p.kind === 'local'; }).length, state.tab === 'local' && state.cat === 'all', function () { state.tab = 'local'; state.cat = 'all'; }, null, true);
+    CATS.forEach(function (c) { node('', posts.filter(function (p) { return p.cat === c; }).length, state.cat === c, function () { state.cat = c; state.tab = 'all'; }, c, true); });
+    if (data.me) {
+      node(t('myPosts'), myPosts().length, state.tab === 'my', function () { state.tab = 'my'; state.cat = 'all'; });
+      node(t('mine'), posts.filter(sent).length, state.tab === 'mine', function () { state.tab = 'mine'; state.cat = 'all'; });
+    }
+    var sm = el('summary', null, t('themeT'));
+    if (cur && cur !== t('treeAll')) sm.appendChild(el('span', 'tm-cur', cur));
+    d.appendChild(sm); d.appendChild(body); nav.appendChild(d);
   }
 
   // 오른쪽: 작은 달력 — 날짜를 누르면 그날 만날 수 있는 글만
@@ -1416,8 +1452,7 @@
     renderTop();
     var posts = data.posts || [];
     posts.slice().sort(function (a, b) { return a.created < b.created ? -1 : a.created > b.created ? 1 : 0; }).forEach(function (p, i) { p._no = i + 1; });
-    var stat = document.getElementById('stat'); stat.textContent = ''; stat.appendChild(el('b', null, t('posts', { n: posts.length })));
-    renderProfile(); renderSideAct(); renderMenubar(); renderTree(); renderCals(); renderDayChip();
+    renderProfile(); renderSideAct(); renderTree(); renderThemeM(); renderCals(); renderDayChip();
     app.textContent = '';
     // 게시판 머리: 게시판 이름·설명 + 오른쪽 보기 설정(모집중만·공지 숨기기·정렬·N개씩)
     var hd = el('div', 'bhead'), ht = el('div');
@@ -1441,6 +1476,8 @@
   }
 
   // 휴대폰 목록 한 줄 (펨코식): [사진] 제목 [댓글] 👥 / 분류 - 여행인·지역 / 플랜 / 작성 / 닉네임 ♥ / 조회
+  // 글 번호: 시트 줄 번호 기준(P2 = 1번째 글). 지워져도 번호가 바뀌지 않아 관리용으로 씀
+  function postNo(p) { var n = parseInt(String(p.id || '').slice(1), 10); return n > 1 ? n - 1 : '?'; }
   function mobileRow(p, closed) {
     var mr = el('span', 'mrow'), a = p.author || {};
     if (a.avatar) { var im = el('img', 'mth'); im.src = a.avatar; im.alt = ''; im.loading = 'lazy'; mr.appendChild(im); } else mr.appendChild(el('span', 'mth none', '👤'));
@@ -1464,6 +1501,7 @@
     if (code) { var f = el('span', 'fl fi fi-' + code); f.setAttribute('aria-hidden', 'true'); who.appendChild(f); }
     who.appendChild(el('span', 'nick', a.nick || '?')); who.appendChild(heartNode(a.manner)); part(who);
     part(el('span', null, t('viewsN', { n: p.views || 0 })));
+    part(el('span', 'pno', 'No.' + postNo(p)));
     mb.appendChild(l3); mr.appendChild(mb);
     return mr;
   }
@@ -1994,7 +2032,7 @@
     var h = el('h1', 'pv-title'); h.appendChild(catNode(p.cat)); h.appendChild(document.createTextNode(title(p))); pv.appendChild(h);
     document.title = title(p) + ' · ' + t('title');
     var meta0 = el('div', 'pv-meta'); meta0.appendChild(whoNode(p.author, p.kind));
-    meta0.appendChild(el('span', null, t('postedOn', { d: postedText(p) }) + (p.edited ? ' · ' + t('edited') : ''))); meta0.appendChild(el('span', 'vcount', t('viewsN', { n: p.views || 0 }))); meta0.appendChild(el('span', null, t('commentsN', { n: (p.comments || []).length })));
+    meta0.appendChild(el('span', null, t('postedOn', { d: postedText(p) }) + (p.edited ? ' · ' + t('edited') : ''))); meta0.appendChild(el('span', 'vcount', t('viewsN', { n: p.views || 0 }))); meta0.appendChild(el('span', 'pno', 'No.' + postNo(p))); meta0.appendChild(el('span', null, t('commentsN', { n: (p.comments || []).length })));
     pv.appendChild(meta0);
     if (p.hidden) pv.appendChild(el('p', 'closed-banner', t('hiddenNote')));
     else if (closedOf(p)) pv.appendChild(el('p', 'closed-banner', t('closedNote')));

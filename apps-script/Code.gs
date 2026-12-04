@@ -4,7 +4,8 @@
  * 2026-12-03 개편: 긴 신청서 없앰.
  *  - 가입 = 아이디·비밀번호 + 이메일 본인 인증(메일 링크) + 프로필 사진(얼굴 아니어도 됨) + 필수 동의 3개 (2026-12-04 비밀번호 로그인).
  *  - 가입한 사람은 자유 형식 글을 씀: 제목·내용 + 날짜(시작~끝) + 여행인/현지인 + 지도에서 고른 지역(원).
- *  - 글 = 방. 참여 신청 → 글쓴이 수락 → 같은 방끼리 연락처·모임 약속이 보임. LoKo.i는 연결 과정에 끼지 않음.
+ *  - 글 = 방. 댓글로 참여 의사 → 글쓴이가 '참여자로 추가' → 같은 방끼리 연락처가 보임(참여자는 언제든 나가기). LoKo.i는 연결 과정에 끼지 않음.
+ *  - 2026-12-04 v16: 국가 필수(ISO 코드)·개인소개, 글에 만나는 시간·장소, 공개 참여자 목록, 대댓글(한 단계).
  *
  * 시트 탭: 회원 / 게시글 / 참여 신청 / 댓글  (예전 탭 '여행자 신청'·'현지인 등록'·'게시판 지원'·'게시판 댓글'은 더 이상 안 씀)
  * 배포: 배포 관리 › 새 버전 (웹 앱, 나로 실행, 모든 사용자). URL은 그대로.
@@ -21,12 +22,12 @@ function book_() {
 var COLUMNS = {
   member: ['joined_at', 'status', 'username', 'email', 'token', 'nickname', 'avatar', 'contact', 'country', 'lang', 'manner_adj',
     'agree_privacy', 'agree_safety', 'agree_adult', 'agreed_at', 'last_seen',
-    'verified_at', 'pw_salt', 'pw_hash', 'verify_code', 'reset_code', 'reset_at'],
+    'verified_at', 'pw_salt', 'pw_hash', 'verify_code', 'reset_code', 'reset_at', 'bio'],
   post: ['created_at', 'status', 'member_id', 'kind', 'cat', 'title', 'body', 'date_from', 'date_to', 'area', 'lat', 'lng', 'radius',
-    'room_size', 'closed', 'plan_date', 'plan_time', 'plan_place', 'plan_note', 'lang', 'edited_at', 'views',
+    'room_size', 'closed', 'plan_date', 'plan_time', 'plan_place', 'plan_note', 'lang', 'edited_at', 'views', 'meet_time', 'place',
     'title_ko', 'title_en', 'title_zh', 'body_ko', 'body_en', 'body_zh'],
   apply: ['applied_at', 'status', 'post_id', 'from_id', 'message', 'message_tr', 'decided_at'],
-  comment: ['created_at', 'status', 'post_id', 'from_id', 'text', 'reports', 'reporters', 'text_ko', 'text_en', 'text_zh']
+  comment: ['created_at', 'status', 'post_id', 'from_id', 'text', 'reports', 'reporters', 'text_ko', 'text_en', 'text_zh', 'parent_id']
 };
 var SHEET_NAMES = { member: '회원', post: '게시글', apply: '참여 신청', comment: '댓글' };
 
@@ -105,6 +106,7 @@ var ACTIONS = {
   board_view: function (d) { return boardView_(d); },
   board_apply: function (d) { return boardApply_(d); },
   board_join_answer: function (d) { return boardJoinAnswer_(d); },
+  board_add_member: function (d) { return boardAddMember_(d); },
   board_leave: function (d) { return boardLeave_(d); },
   board_plan: function (d) { return boardPlan_(d); },
   board_comment: function (d) { return boardComment_(d); },
@@ -272,9 +274,17 @@ function who_(m, mx) {
   var w = { nick: nick_(m), manner: manner_(m, mx) };
   if (avatarOf_(m)) w.avatar = avatarOf_(m);
   if (m.country) w.country = String(m.country).slice(0, 40);
+  if (m.bio) w.bio = String(m.bio).slice(0, 200);
   return w;
 }
 
+// 국가: ISO 2글자 코드(kr, tw, us…)만 받음. 화면에서 보는 사람 언어로 이름을 보여 줌
+function countryOf_(v) { v = String(v || '').trim().toLowerCase(); return /^[a-z]{2}$/.test(v) ? v : ''; }
+// 개인소개: 200자, 연락처 지움, 데이트 표현 막음 → { v } 또는 { error }
+function cleanBio_(v) {
+  var b = cleanText_(v, 200);
+  return COMMENT_BLOCK.test(b) ? { error: 'bad_bio' } : { v: b };
+}
 function normEmail_(v) { return String(v || '').trim().toLowerCase(); }
 function isEmail_(e) { return /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e) && e.length <= 120; }
 function normId_(v) { return String(v || '').trim().toLowerCase(); }
@@ -329,6 +339,10 @@ function boardRegister_(data) {
   var raw = String(data.nickname || '').trim(), nick = cleanNick_(raw);
   if (raw && !nick) return { ok: false, error: 'bad_nick' };
   if (!avatarOf_({ avatar: data.avatar })) return { ok: false, error: 'need_photo' };
+  var country = countryOf_(data.country);
+  if (!country) return { ok: false, error: 'need_country' };
+  var bio = cleanBio_(data.bio);
+  if (bio.error) return { ok: false, error: bio.error };
   if (!(data.agree_privacy && data.agree_safety && data.agree_adult)) return { ok: false, error: 'need_agree' };
   var members = liveMembers_(rows_('member'));
   if (members.some(function (m) { return normId_(m.username) === id; })) return { ok: false, error: 'id_taken' };
@@ -339,7 +353,7 @@ function boardRegister_(data) {
   var salt = newToken_(), code = newToken_(), lang = langKey_(data.lang);
   var row = { status: '대기', email: email, username: id, pw_salt: salt, pw_hash: hashPw_(pw, salt), verify_code: code,
     nickname: nick, avatar: data.avatar, contact: String(data.contact || '').replace(/\s+/g, ' ').trim().slice(0, 80),
-    country: String(data.country || '').replace(/\s+/g, ' ').trim().slice(0, 40), lang: lang,
+    country: country, bio: bio.v, lang: lang,
     agree_privacy: 'Yes', agree_safety: 'Yes', agree_adult: 'Yes', agreed_at: nowKst_() };
   if (same) Object.keys(row).forEach(function (h) { setCell_('member', same.id, h, row[h], h === 'avatar' ? AVATAR_MAX : 2000); });
   else { row.joined_at = nowKst_(); row.token = newToken_(); appendRow_('member', row, { avatar: AVATAR_MAX }); }
@@ -440,7 +454,15 @@ function boardProfile_(data) {
     next.avatar = data.avatar;
   } else if (data.remove_avatar) return { ok: false, error: 'need_photo' };
   if (data.contact != null) next.contact = String(data.contact).replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (data.country != null) next.country = String(data.country).replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (data.country != null) {
+    if (!countryOf_(data.country)) return { ok: false, error: 'need_country' };
+    next.country = countryOf_(data.country);
+  }
+  if (data.bio != null) {
+    var bio = cleanBio_(data.bio);
+    if (bio.error) return { ok: false, error: bio.error };
+    next.bio = bio.v;
+  }
   if (data.lang) next.lang = langKey_(data.lang);
   if (data.password_new) {
     if (me.pw_hash && hashPw_(String(data.password_old || ''), me.pw_salt) !== me.pw_hash) return { ok: false, error: 'wrong_pw' };
@@ -451,6 +473,7 @@ function boardProfile_(data) {
   if (!wasComplete) {
     if (!(data.agree_privacy && data.agree_safety && data.agree_adult)) return { ok: false, error: 'need_agree' };
     if (!avatarOf_({ avatar: next.avatar || me.avatar })) return { ok: false, error: 'need_photo' };
+    if (!countryOf_(next.country || me.country)) return { ok: false, error: 'need_country' };
     next.agree_privacy = 'Yes'; next.agree_safety = 'Yes'; next.agree_adult = 'Yes'; next.agreed_at = nowKst_();
     next.status = '정상';
   }
@@ -504,10 +527,16 @@ function cleanPost_(data, today) {
   if (!(lat >= BUSAN_BOX.minLat && lat <= BUSAN_BOX.maxLat && lng >= BUSAN_BOX.minLng && lng <= BUSAN_BOX.maxLng)) return { error: 'bad_area' };
   var radius = Math.max(200, Math.min(15000, Math.round(parseFloat(data.radius) || 1500)));
   var size = parseInt(data.room_size, 10); if (!(size >= 2 && size <= 12)) size = 4;
+  // 만나는 시간(선택): 07:00~21:00 (22시 전 종료). 장소(선택): 공개 장소만
+  var time = String(data.meet_time || '');
+  if (time && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || time < '07:00' || time > '21:00')) return { error: 'bad_time' };
+  var place = oneLine_(data.place, 40).replace(/\[(contact|link) removed\]/g, '').trim();
+  if (MEET_UNSAFE.test(place)) return { error: 'unsafe' };
+  if (COMMENT_BLOCK.test(place)) return { error: 'blocked' };
   return { row: {
     kind: kind, cat: CATS.indexOf(data.cat) !== -1 ? data.cat : 'companion', title: title, body: body,
     date_from: from, date_to: to, area: districtOf_(lat, lng), lat: lat.toFixed(5), lng: lng.toFixed(5), radius: String(radius),
-    room_size: String(size), lang: langKey_(data.lang)
+    room_size: String(size), meet_time: time, place: place, lang: langKey_(data.lang)
   } };
 }
 function membersOf_(postId, applies) { return applies.filter(function (a) { return a.post_id === postId && a.status === '참여'; }); }
@@ -608,11 +637,11 @@ function board_(params) {
   var out = { ok: true, lang: lang, members_n: members.filter(function (m) { return isComplete_(m) && !isBlocked_(m); }).length, posts: shown.map(function (p) { return postOut_(p, byM, applies, mx, lang, today); })
     .sort(function (a, b) { return a.created < b.created ? 1 : a.created > b.created ? -1 : 0; }) };
   var ownerOf = {}; shown.forEach(function (p) { ownerOf[p.id] = p.member_id; });
-  attachComments_(out.posts, comments, byM, lang, me, mx, ownerOf);
+  attachComments_(out.posts, comments, byM, lang, me, mx, ownerOf, applies);
   if (params.t && !me) out.bad_token = true;
   if (me) {
     var st = {}; applies.forEach(function (a) { if (a.from_id === me.id) st[a.post_id] = a.status; });
-    out.me = { id: me.id, username: me.username || '', has_pw: !!me.pw_hash, nick: nick_(me), nickname: cleanNick_(me.nickname), avatar: avatarOf_(me), contact: me.contact || '', country: me.country || '',
+    out.me = { id: me.id, username: me.username || '', has_pw: !!me.pw_hash, nick: nick_(me), nickname: cleanNick_(me.nickname), avatar: avatarOf_(me), contact: me.contact || '', country: me.country || '', bio: me.bio || '',
       manner: manner_(me, mx), complete: isComplete_(me), status: st };
     var cc = {}, mineIds = [], pending = 0, newC = 0;
     out.posts.forEach(function (p) {
@@ -640,6 +669,7 @@ function packAvatars_(out) {
     (p.comments || []).forEach(function (c) { fix(c.who); });
     (p.requests || []).forEach(function (r) { fix(r.who); });
     (p.members || []).forEach(function (m) { fix(m.who); });
+    (p.people || []).forEach(function (m) { fix(m.who); });
   });
   out.avatars = list;
 }
@@ -650,6 +680,10 @@ function postOut_(p, byM, applies, mx, lang, today) {
     date_from: p.date_from, date_to: p.date_to, area: p.area, lat: parseFloat(p.lat), lng: parseFloat(p.lng), radius: parseInt(p.radius, 10) || 1500,
     views: parseInt(p.views, 10) || 0, title_src: p.title, body_src: p.body, title: translate_('post', p, 'title_' + lang, p.title, lang), body: translate_('post', p, 'body_' + lang, p.body, lang),
     author: who_(byM[p.member_id], mx), seats: seats };
+  if (p.meet_time) o.time = p.meet_time;
+  if (p.place) o.place = p.place;
+  // 참여자(공개): 사진·닉네임·매너만. 연락처는 같은 방(attachRoom_)에서만
+  o.people = membersOf_(p.id, applies).map(function (a) { return { who: who_(byM[a.from_id], mx) }; });
   if (p.edited_at) o.edited = p.edited_at;
   if (!isOpen_(p, applies, today)) o.closed = true;
   if (yes_(p.closed)) o.closed_manual = true;
@@ -720,6 +754,27 @@ function boardJoinAnswer_(data) {
   return set('참여');
 }
 
+// 글쓴이: 댓글로 참여 의사를 밝힌 사람을 참여자로 끌어옴 (선택은 글쓴이만). 끌려온 사람은 언제든 '나가기' 가능
+function boardAddMember_(data) {
+  var members = rows_('member'), me = meOf_(data.token, members);
+  if (!me) return { ok: false, error: 'invalid' };
+  var c = rows_('comment').filter(function (x) { return x.id === data.comment_id; })[0];
+  if (!c || String(c.status || '').trim() !== COMMENT_SHOWN) return { ok: false, error: 'invalid' };
+  var p = postRow_(c.post_id), today = today_(), applies = rows_('apply');
+  var byM = {}; members.forEach(function (m) { byM[m.id] = m; });
+  if (!p || p.member_id !== me.id || visiblePosts_([p], byM, today).length === 0) return { ok: false, error: 'invalid' };
+  if (c.from_id === me.id) return { ok: false, error: 'own' };
+  var who = byM[c.from_id];
+  if (!who || isBlocked_(who) || !isComplete_(who)) return { ok: false, error: 'invalid' };
+  var last = applies.filter(function (a) { return a.post_id === p.id && a.from_id === c.from_id; }).pop();
+  if (last && last.status === '참여') return { ok: true, dup: true };
+  if (last && last.status === '나감' && String(last.decided_at || '') >= String(c.created_at || '')) return { ok: false, error: 'left' };
+  if (!isOpen_(p, applies, today)) return { ok: false, error: seatsOf_(p, applies).filled >= seatsOf_(p, applies).cap ? 'full' : 'closed' };
+  if (last && last.status === '신청') { setCell_('apply', last.id, 'status', '참여'); setCell_('apply', last.id, 'decided_at', nowKst_()); }
+  else appendRow_('apply', { applied_at: nowKst_(), status: '참여', post_id: p.id, from_id: c.from_id, message: '', message_tr: '', decided_at: nowKst_() });
+  return { ok: true };
+}
+
 // 참여자: 방 나가기 (신청 취소 포함)
 function boardLeave_(data) {
   var me = meOf_(data.token, rows_('member'));
@@ -761,8 +816,9 @@ function canComment_(me, post, applies) {
   return '';
 }
 
-function attachComments_(posts, comments, byM, lang, me, mx, ownerOf) {
-  var col = 'text_' + lang, byPost = {};
+function attachComments_(posts, comments, byM, lang, me, mx, ownerOf, applies) {
+  var col = 'text_' + lang, byPost = {}, last = {};
+  (applies || []).forEach(function (a) { last[a.post_id + '|' + a.from_id] = a; });
   comments.forEach(function (c) { if (String(c.status || '').trim() === COMMENT_SHOWN) (byPost[c.post_id] = byPost[c.post_id] || []).push(c); });
   posts.forEach(function (p) {
     var ownerId = ownerOf[p.id];
@@ -771,6 +827,11 @@ function attachComments_(posts, comments, byM, lang, me, mx, ownerOf) {
       if (me && c.from_id === me.id) o.mine = true;
       if (me && String(c.reporters || '').split(',').indexOf(me.id) !== -1) o.reported = true;
       if (c.from_id === ownerId) o.author = true;
+      if (c.parent_id) o.parent = c.parent_id;
+      var a = last[p.id + '|' + c.from_id];
+      if (a && a.status === '참여') o.member = true;
+      // 댓글을 쓴 뒤에 스스로 나간 사람은 다시 끌어오지 않음
+      if (a && a.status === '나감' && String(a.decided_at || '') >= String(c.created_at || '')) o.left = true;
       return o;
     });
   });
@@ -787,10 +848,16 @@ function boardComment_(data) {
   var text = oneLine_(data.text, 300);
   if (!text) return { ok: false, error: 'empty' };
   if (COMMENT_BLOCK.test(text)) return { ok: false, error: 'blocked' };
-  var mine = rows_('comment').filter(function (c) { return c.from_id === me.id; });
-  if (mine.some(function (c) { return c.post_id === p.id && c.text === text; })) return { ok: true, dup: true };
+  var all = rows_('comment'), parent = '';
+  if (data.parent_id) {                                  // 답글은 한 단계만 (댓글에만, 답글엔 안 됨)
+    var pc = all.filter(function (c) { return c.id === data.parent_id; })[0];
+    if (!pc || pc.post_id !== p.id || String(pc.status || '').trim() !== COMMENT_SHOWN || pc.parent_id) return { ok: false, error: 'bad_parent' };
+    parent = pc.id;
+  }
+  var mine = all.filter(function (c) { return c.from_id === me.id; });
+  if (mine.some(function (c) { return c.post_id === p.id && c.text === text && (c.parent_id || '') === parent; })) return { ok: true, dup: true };
   if (mine.filter(function (c) { return String(c.created_at || '').slice(0, 10) === today; }).length >= COMMENT_DAILY_MAX) return { ok: false, error: 'limit' };
-  appendRow_('comment', { created_at: nowKst_(), status: COMMENT_SHOWN, post_id: p.id, from_id: me.id, text: text, reports: '0', reporters: '' });
+  appendRow_('comment', { created_at: nowKst_(), status: COMMENT_SHOWN, post_id: p.id, from_id: me.id, text: text, reports: '0', reporters: '', parent_id: parent });
   return { ok: true };
 }
 

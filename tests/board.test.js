@@ -34,13 +34,13 @@ const J = x => JSON.parse(JSON.stringify(x)); // vm 객체 → 일반 객체
 function member(name, extra) {
   const id = 'M' + (sheet.member.length + 2), token = 'tok_' + name.padEnd(24, 'x');
   sheet.member.push({ id, joined_at: '2026-11-30 10:00', status: '정상', email: name + '@mail.com', token, nickname: name, avatar: PIC, contact: 'kakao ' + name,
-    agree_privacy: 'Yes', agree_safety: 'Yes', agree_adult: 'Yes', ...extra });
+    country: 'kr', agree_privacy: 'Yes', agree_safety: 'Yes', agree_adult: 'Yes', ...extra });
   return { id, token };
 }
 const GOOD = { kind: 'traveler', cat: 'meal', title: '돼지국밥 같이 먹어요', body: '남포동에서 점심 같이 드실 분! 12/5 오후 2시쯤.', date_from: '2026-12-05', date_to: '2026-12-07', lat: 35.0979, lng: 129.0300, radius: 1200, room_size: 3 };
 const write = (tok, extra) => J(ctx.boardPost_({ token: tok, ...GOOD, ...extra }));
 // 사진 번호(av) → 사진으로 되돌림 (화면이 하는 것과 같게)
-function unpack(d) { const f = w => { if (w && w.av != null) { w.avatar = d.avatars[w.av]; delete w.av; } }; (d.posts || []).forEach(p => { f(p.author); (p.comments || []).forEach(c => f(c.who)); (p.requests || []).forEach(r => f(r.who)); (p.members || []).forEach(m => f(m.who)); }); return d; }
+function unpack(d) { const f = w => { if (w && w.av != null) { w.avatar = d.avatars[w.av]; delete w.av; } }; (d.posts || []).forEach(p => { f(p.author); (p.comments || []).forEach(c => f(c.who)); (p.requests || []).forEach(r => f(r.who)); (p.members || []).forEach(m => f(m.who)); (p.people || []).forEach(m => f(m.who)); }); return d; }
 const board = (tok, lang) => unpack(J(ctx.board_({ board: '1', lang: lang || 'ko', t: tok || '' })));
 const find = (b, id) => b.posts.find(p => p.id === id);
 
@@ -51,19 +51,19 @@ t('연락처 지우기: 이메일·@아이디·전화·메신저 ID·링크. 날
   ['2026-12-05 14:00 남포역', '12/5~12/7, 2026.12.05 - 2026.12.07', 'I want to line up for milmyeon', 'Room for 4 people'].forEach(x => assert.strictEqual(ctx.scrubContacts_(x), x));
 });
 
-const REG = { username: 'mei_tw', password: 'busan2026', email: ' Mei@Mail.com ', nickname: 'Busan Mei', avatar: PIC, contact: 'LINE meimei', country: 'Taiwan', agree_privacy: true, agree_safety: true, agree_adult: true, lang: 'zh' };
+const REG = { username: 'mei_tw', password: 'busan2026', email: ' Mei@Mail.com ', nickname: 'Busan Mei', avatar: PIC, contact: 'LINE meimei', country: 'tw', bio: '부산 바다 좋아하는 대만 사람이에요. LINE: meimei', agree_privacy: true, agree_safety: true, agree_adult: true, lang: 'zh' };
 const reg = x => J(ctx.boardRegister_({ ...REG, ...x }));
 const linkCode = (m, k) => m.htmlBody.match(new RegExp(k + '=([\\w]+)'))[1];
 
 t('회원가입: 아이디·비밀번호·이메일·사진·동의 검사 → 인증 메일. 비밀번호는 해시로만 저장', () => {
   reset();
   [[{ username: 'ab' }, 'bad_id'], [{ username: '1abc' }, 'bad_id'], [{ password: 'short1' }, 'bad_pw'], [{ password: 'onlyletters' }, 'bad_pw'], [{ password: 'mei_tw', username: 'mei_tw' }, 'bad_pw'],
-   [{ email: 'nope' }, 'bad_email'], [{ nickname: '010-1234-5678' }, 'bad_nick'], [{ avatar: '' }, 'need_photo'], [{ agree_adult: false }, 'need_agree']]
+   [{ email: 'nope' }, 'bad_email'], [{ country: '' }, 'need_country'], [{ country: 'Taiwan' }, 'need_country'], [{ bio: 'looking for a girlfriend' }, 'bad_bio'], [{ nickname: '010-1234-5678' }, 'bad_nick'], [{ avatar: '' }, 'need_photo'], [{ agree_adult: false }, 'need_agree']]
     .forEach(([x, e]) => assert.strictEqual(reg(x).error, e, JSON.stringify(x)));
   assert.deepStrictEqual(reg({}), { ok: true, sent: true });
   const m = sheet.member[0];
   assert.strictEqual(m.status, '대기'); assert.strictEqual(m.username, 'mei_tw'); assert.strictEqual(m.email, 'mei@mail.com');
-  assert(!JSON.stringify(m).includes('busan2026'), '비밀번호 원문 저장 안 함'); assert(m.pw_hash.length > 20 && m.pw_salt);
+  assert(!JSON.stringify(m).includes('busan2026'), '비밀번호 원문 저장 안 함'); assert.strictEqual(m.country, 'tw'); assert(!/meimei/.test(m.bio), '소개에서 연락처 지움'); assert(m.pw_hash.length > 20 && m.pw_salt);
   assert.strictEqual(mails.length, 1); assert(/驗證/.test(mails[0].subject)); assert(mails[0].htmlBody.includes('?verify='));
   assert.strictEqual(reg({ email: 'x@mail.com' }).error, 'id_taken');
   assert.strictEqual(reg({ username: 'MEI_TW', email: 'z@mail.com' }).error, 'id_taken', '대소문자 구분 없음');
@@ -126,19 +126,23 @@ t('프로필에서 비밀번호 바꾸기: 지금 비밀번호가 맞아야 함'
 });
 
 t('가입 마무리(예전 회원): 사진 + 필수 동의 3개가 있어야 정상 회원', () => {
-  reset(); member('new', { status: '대기', avatar: '', nickname: '', agree_privacy: '', agree_safety: '', agree_adult: '' });
+  reset(); member('new', { status: '대기', avatar: '', nickname: '', country: '', agree_privacy: '', agree_safety: '', agree_adult: '' });
   const tok = sheet.member[0].token;
   assert.strictEqual(board(tok).me.complete, false);
   assert.strictEqual(J(ctx.boardProfile_({ token: tok, avatar: PIC, agree_privacy: true, agree_safety: true })).error, 'need_agree');
   assert.strictEqual(J(ctx.boardProfile_({ token: tok, agree_privacy: true, agree_safety: true, agree_adult: true })).error, 'need_photo');
   assert.strictEqual(J(ctx.boardProfile_({ token: tok, avatar: 'data:text/html;base64,AAAA', agree_privacy: true, agree_safety: true, agree_adult: true })).error, 'bad_photo');
   assert.strictEqual(J(ctx.boardProfile_({ token: tok, nickname: '010-1234-5678', avatar: PIC, agree_privacy: true, agree_safety: true, agree_adult: true })).error, 'bad_nick');
-  assert(ctx.boardProfile_({ token: tok, nickname: 'Busan Mei', avatar: PIC, contact: 'LINE meimei', agree_privacy: true, agree_safety: true, agree_adult: true }).ok);
+  assert.strictEqual(J(ctx.boardProfile_({ token: tok, nickname: 'Busan Mei', avatar: PIC, agree_privacy: true, agree_safety: true, agree_adult: true })).error, 'need_country', '국가 필수');
+  assert(ctx.boardProfile_({ token: tok, nickname: 'Busan Mei', avatar: PIC, contact: 'LINE meimei', country: 'TW', agree_privacy: true, agree_safety: true, agree_adult: true }).ok);
   const m = sheet.member[0];
   assert.strictEqual(m.status, '정상'); assert.strictEqual(m.agree_adult, 'Yes'); assert(m.agreed_at);
   const me = board(tok).me; assert.strictEqual(me.complete, true); assert.strictEqual(me.nick, 'Busan Mei');
   assert.strictEqual(J(ctx.boardProfile_({ token: tok, remove_avatar: true })).error, 'need_photo', '사진은 지울 수 없고 바꾸기만');
-  assert(ctx.boardProfile_({ token: tok, nickname: '' }).ok);
+  assert.strictEqual(sheet.member[0].country, 'tw');
+  assert.strictEqual(J(ctx.boardProfile_({ token: tok, country: '' })).error, 'need_country', '국가는 비울 수 없음');
+  assert(ctx.boardProfile_({ token: tok, nickname: '', bio: '국밥 좋아해요' }).ok);
+  assert.strictEqual(board(tok).me.bio, '국밥 좋아해요');
   assert(/^[A-Za-z]+ \d\d$/.test(board(tok).me.nick), '빈 닉네임 → 자동 닉네임');
 });
 
@@ -359,6 +363,59 @@ t('조회수: 글쓴이 본인은 안 셈, 같은 사람은 6시간에 한 번, 
   delete cacheStore['viewbump'];
   ctx.doPost({ postData: { contents: JSON.stringify({ action: 'board_view', post_id: 'P2', vid: 'device-888888' }) } });
   assert(!cacheStore['board:ko:n'], '1분 지나면 지워서 새 조회수가 보임');
+});
+
+t('글: 만나는 시간(07~21시, 선택)·장소(공개 장소, 선택)', () => {
+  reset(); const a = member('amy');
+  assert.strictEqual(write(a.token, { meet_time: '22:30' }).error, 'bad_time');
+  assert.strictEqual(write(a.token, { meet_time: '6:00' }).error, 'bad_time');
+  assert.strictEqual(write(a.token, { place: '해운대 호텔 로비' }).error, 'unsafe');
+  assert(write(a.token, { meet_time: '14:00', place: '남포역 1번 출구' }).ok);
+  assert(write(a.token).ok, '시간·장소 없이도 됨');
+  const b = board('');
+  assert.strictEqual(find(b, 'P2').time, '14:00'); assert.strictEqual(find(b, 'P2').place, '남포역 1번 출구');
+  assert(!find(b, 'P3').time && !find(b, 'P3').place);
+});
+
+t('댓글 → 참여자로 추가: 글쓴이만 고름, 끌려온 사람은 나가기, 스스로 나간 뒤엔 그 댓글로 다시 못 끌어옴', () => {
+  reset(); const a = member('amy'), b = member('bob', { bio: '러닝 좋아해요' }), c = member('cho'), d = member('dan');
+  write(a.token, { room_size: 3 });
+  ctx.boardComment_({ token: b.token, post_id: 'P2', text: '저 참여하고 싶어요!' });          // C2
+  ctx.boardComment_({ token: a.token, post_id: 'P2', text: '환영해요' });                    // C3
+  ctx.boardComment_({ token: c.token, post_id: 'P2', text: '저도요' });                      // C4
+  ctx.boardComment_({ token: d.token, post_id: 'P2', text: '저도 갈래요' });                  // C5
+  assert.strictEqual(J(ctx.boardAddMember_({ token: c.token, comment_id: 'C2' })).error, 'invalid', '글쓴이만');
+  assert.strictEqual(J(ctx.boardAddMember_({ token: a.token, comment_id: 'C3' })).error, 'own');
+  assert(ctx.boardAddMember_({ token: a.token, comment_id: 'C2' }).ok);
+  assert.strictEqual(J(ctx.boardAddMember_({ token: a.token, comment_id: 'C2' })).dup, true);
+  let pub = find(board(''), 'P2');
+  assert.deepStrictEqual(pub.people.map(x => x.who.nick), ['bob'], '참여자는 공개 목록에');
+  assert.strictEqual(pub.people[0].who.bio, '러닝 좋아해요'); assert.strictEqual(pub.people[0].who.avatar, PIC);
+  assert(!/kakao/.test(JSON.stringify(pub)), '공개 목록엔 연락처 없음');
+  assert(pub.comments.find(x => x.id === 'C2').member);
+  assert.deepStrictEqual(find(board(b.token), 'P2').members.map(m => m.contact), ['kakao amy', 'kakao bob'], '같은 방은 연락처');
+  assert.strictEqual(board(b.token).me.status.P2, '참여');
+  assert(ctx.boardAddMember_({ token: a.token, comment_id: 'C4' }).ok);
+  assert.strictEqual(J(ctx.boardAddMember_({ token: a.token, comment_id: 'C5' })).error, 'full', '3/3');
+  assert(ctx.boardLeave_({ token: b.token, post_id: 'P2' }).ok, '끌려온 사람도 나가기');
+  assert.strictEqual(J(ctx.boardAddMember_({ token: a.token, comment_id: 'C2' })).error, 'left', '스스로 나가면 같은 댓글로 다시 못 끌어옴');
+  assert(find(board(a.token), 'P2').comments.find(x => x.id === 'C2').left);
+  assert(ctx.boardAddMember_({ token: a.token, comment_id: 'C5' }).ok, '자리가 나면 다른 사람');
+  assert(ctx.boardJoinAnswer_({ token: a.token, apply_id: 'A4', answer: 'remove' }).ok, '글쓴이는 내보내기');
+  assert.deepStrictEqual(find(board(''), 'P2').people.map(x => x.who.nick), ['cho']);
+});
+
+t('대댓글: 댓글에만 한 단계, 같은 글, 숨긴 댓글엔 안 됨', () => {
+  reset(); const a = member('amy'), b = member('bob'); write(a.token); write(a.token);
+  ctx.boardComment_({ token: b.token, post_id: 'P2', text: '몇 시예요?' });                   // C2
+  assert(ctx.boardComment_({ token: a.token, post_id: 'P2', text: '2시요', parent_id: 'C2' }).ok);   // C3
+  assert.strictEqual(J(ctx.boardComment_({ token: b.token, post_id: 'P2', text: '네', parent_id: 'C3' })).error, 'bad_parent', '답글에 답글 X');
+  assert.strictEqual(J(ctx.boardComment_({ token: b.token, post_id: 'P3', text: '네', parent_id: 'C2' })).error, 'bad_parent', '다른 글');
+  assert.strictEqual(J(ctx.boardComment_({ token: b.token, post_id: 'P2', text: '네', parent_id: 'C99' })).error, 'bad_parent');
+  const cm = find(board(''), 'P2').comments;
+  assert.strictEqual(cm.find(x => x.id === 'C3').parent, 'C2'); assert(!cm.find(x => x.id === 'C2').parent);
+  ctx.boardCommentHide_({ token: b.token, comment_id: 'C2' });
+  assert.strictEqual(J(ctx.boardComment_({ token: a.token, post_id: 'P2', text: '또', parent_id: 'C2' })).error, 'bad_parent');
 });
 
 console.log(n + ' tests passed');

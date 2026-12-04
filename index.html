@@ -203,6 +203,41 @@
   .jreq .acts { display: flex; gap: 8px; }
   .jreq .acts .btn { flex: 1 1 0; }
   .planbox { background: #FFF9DB; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 15px; line-height: 1.6; }
+  /* 날짜·시간·장소 카드 (글쓰기·글 보기 공용, 세로) */
+  .sched { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; padding: 0; }
+  .sched .srow { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .sched .srow:first-child { border-top: 0; }
+  .sched .sl { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-2); min-height: 36px; flex-wrap: wrap; }
+  .sched .sl .si { width: 18px; text-align: center; flex: none; }
+  .sched .sl small { font-weight: 500; color: var(--ink-3); font-size: 11.5px; }
+  .sched .sc { min-width: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center; min-height: 36px; }
+  .sched .sc input, .sched .sc select { font: 14px var(--font-body); padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; min-height: 36px; width: 100%; max-width: 320px; background: #fff; }
+  .sched .sc .sh { font-size: 12px; color: var(--ink-3); }
+  .sched .sc .spots { margin-top: 0; }
+  .sched .sc .mapbox { margin-top: 0; }
+  .sched .srow.invalid { background: #FDECEC; box-shadow: inset 3px 0 0 var(--danger); }
+  .sched.view { margin: 4px 0 0; background: var(--bg-soft); }
+  .sched.view .srow { padding: 9px 14px; }
+  .sched.view .sl { min-height: 0; }
+  .sched.view .sc { min-height: 0; font-size: 14.5px; color: var(--ink); font-weight: 600; }
+  .sched.view .srow.tbd .sc { color: var(--ink-3); font-weight: 500; }
+  .sched.view .mapbox.view { margin-top: 6px; height: 220px; }
+  .sched.view .hint { margin: 0; font-size: 12px; color: var(--ink-3); font-weight: 400; }
+  @media (max-width: 759px) { .sched .srow { grid-template-columns: 1fr; gap: 4px; } .sched .sl { min-height: 0; } .sched .sc input, .sched .sc select { max-width: none; } .sched.view .srow { grid-template-columns: 92px minmax(0, 1fr); } .sched.view .srow:last-child { grid-template-columns: 1fr; } .sched.view .mapbox.view { height: 180px; } }
+  /* 참여자·답글·참여자로 추가 */
+  .people .mem { grid-template-columns: minmax(0, 1fr) auto; }
+  .people .mact { display: flex; gap: 6px; }
+  .people > .hint { font-size: 13px; color: var(--ink-3); margin: 6px 0 0; line-height: 1.5; }
+  .cm.re { padding-left: 26px; background: #FAFBFC; }
+  .cm.re .re-mark { color: var(--ink-3); margin-left: -18px; width: 12px; }
+  .cm.au.re { background: #F1F4FC; margin: 0; padding: 10px 0 10px 26px; }
+  .re-slot { padding: 8px 0 10px 26px; border-bottom: 1px solid var(--line); }
+  .re-slot .cm-form textarea { min-height: 48px; }
+  .cm-act .add-mem { color: #085CF0; font-weight: 700; }
+  .cm-act .leftnote { font-size: 12px; color: var(--ink-3); }
+  .tag.mem-tag { font-size: 11px; font-weight: 700; color: #0B7A3B; background: #E3F6EA; border-radius: 4px; padding: 0 5px; }
+  .pcard .bio { font-size: 13.5px; color: var(--ink); margin: 10px 0 0; line-height: 1.55; white-space: pre-wrap; word-break: break-word; text-align: left; background: var(--bg-soft); border-radius: 10px; padding: 9px 11px; }
+  .pcard .bio.none { color: var(--ink-3); text-align: center; }
   /* 카페형 3단: 왼쪽(내 정보·메뉴) · 가운데(목록/글) · 오른쪽(달력) — 양옆은 스크롤해도 따라옴 */
   .bd { max-width: 1320px; }
   .bh { border-radius: 14px; }
@@ -304,7 +339,7 @@
   #postView dt { color: var(--ink-3); }
   #postView dd { margin: 0; }
   .pv-bottom { display: flex; gap: 8px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .cm.flash { animation: flash 1.6s ease; }
+  .cm.flash, .room.flash { animation: flash 1.6s ease; }
   @keyframes flash { 0%, 40% { background: #FFF3BF; } 100% { background: transparent; } }
   @media (max-width: 1179px) {
     .cafe { grid-template-columns: 200px minmax(0, 1fr); }
@@ -530,6 +565,44 @@
     .bhead h2 { font-size: 18px; }
     .menubar { border-radius: 0 0 12px 12px; }
   }
+  /* 휴대폰 목록: 펨코식 (사진 + 세 줄) */
+  .mrow, .wtop { display: none; }
+  @media (max-width: 720px) {
+    .rows li:not(.notice) .row { display: block !important; padding: 10px 2px !important; }
+    .rows li:not(.notice) .row > *:not(.mrow) { display: none !important; }
+    .mrow { display: flex; gap: 10px; align-items: flex-start; text-align: left; min-width: 0; }
+    .mth { flex: none; width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: var(--bg-soft); }
+    .mth.none { display: grid; place-items: center; font-size: 20px; }
+    .mb { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .m1 { display: block; line-height: 1.4; font-size: 15px; }
+    .m1 .tt { display: inline; font-weight: 600; color: var(--ink); word-break: break-word; }
+    .m1 .cmt-n { margin-left: 3px; }
+    .m1 .seat, .m1 .nw, .m1 .tag, .m1 .st { display: inline-block; margin-left: 5px; vertical-align: 1px; }
+    .m1 .seat { font-size: 11px; padding: 0 6px; }
+    .m1 .st { font-size: 11px; padding: 0 5px; }
+    .m2x { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m2x .cat { font-size: 12.5px; }
+    .m3 { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; min-width: 0; }
+    .m3 i { font-style: normal; color: #C5CAD3; }
+    .m3 .pl { color: var(--ink-2); font-weight: 600; }
+    .m3 .mw { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+    .m3 .mw .nick { font-weight: 600; color: var(--ink-2); max-width: 96px; }
+    .m3 .mw .fl { width: 15px; height: 11px; }
+    .m3 .mh { font-size: 11px; } .m3 .mh svg { width: 11px; height: 11px; }
+    .rows li.closed .m1 .tt { color: #A3A8B4; }
+  }
+  @media (max-width: 759px) {
+    .cafe { display: flex !important; flex-direction: column; }
+    .cafe > .center { order: 1; }
+    .cafe > .side-l { order: 2; margin: 16px 0 0; }
+    #tree, .side-write { display: none !important; }
+    .wtop { display: inline-flex; margin-left: auto; }
+    .bhead { align-items: center; gap: 8px; }
+    .bhead p, .ppsel { display: none; }
+    .bopts { gap: 8px; font-size: 12.5px; }
+    .bopts select { font-size: 12.5px; }
+    #auth .hlink:first-child { display: inline-flex !important; }
+  }
 </style>
 </head>
 <body>
@@ -563,7 +636,6 @@
   </div>
 </main>
 
-<datalist id="countries"><option value="대한민국"><option value="Korea"><option value="Taiwan"><option value="Hong Kong"><option value="Japan"><option value="China"><option value="Singapore"><option value="Malaysia"><option value="Thailand"><option value="Vietnam"><option value="Philippines"><option value="Indonesia"><option value="USA"><option value="Canada"><option value="UK"><option value="Australia"><option value="Germany"><option value="France"></datalist>
 <script src="assets/config.js"></script>
 <script src="assets/analytics.js"></script>
 <script src="assets/areamap.js"></script>
@@ -574,7 +646,7 @@
     ko: {
       title: '부산 동행·모임 게시판', sub: '부산 여행에서 동행을 찾아요.', loading: '불러오는 중…', fail: '불러오지 못했어요. 잠시 뒤 다시 열어 주세요.', board: '게시판',
       idL: '아이디', idPh: '아이디 또는 이메일', pwL: '비밀번호', pw2L: '비밀번호 확인', needId: '아이디를 입력해 주세요.', needPw: '비밀번호를 입력해 주세요.',
-      findId: '아이디 찾기', findPw: '비밀번호 찾기', signup: '회원가입', loginJoin: '로그인 · 회원가입', loginFirst: '로그인하면 글을 쓰고 참여 신청을 할 수 있어요.',
+      findId: '아이디 찾기', findPw: '비밀번호 찾기', signup: '회원가입', loginJoin: '로그인 · 회원가입', loginFirst: '로그인하면 글을 쓰고 댓글로 참여할 수 있어요.',
       resend: '인증 메일 다시 받기', resent: '다시 보냈어요.', signupD: '가입하면 이메일로 인증 링크가 가요. 링크를 누르면 가입이 끝나요.',
       idHint: '영문 소문자로 시작, 영문·숫자·_ 4~16자', pwHint: '8자 이상, 영문과 숫자를 함께 써 주세요.', emailHint: '이메일 인증과 아이디·비밀번호 찾기에만 써요. 게시판에는 보이지 않아요.',
       pwMismatch: '비밀번호가 서로 달라요.', signupBtn: '가입하기', haveAcc: '이미 회원이신가요?', checkMail: '메일함을 확인해 주세요',
@@ -588,7 +660,7 @@
       resetDone: '비밀번호를 바꾸고 로그인했어요.', pwChangeT: '비밀번호 변경', pwOld: '지금 비밀번호', pwNew: '새 비밀번호', pwChanged: '비밀번호를 바꿨어요.', seeMore: '자세히',
       translate: '사이트 번역', cafeInfo: '카페정보', myAct: '나의활동', manager: '매니저', since: '2026.11.18. 개설', membersN: '회원', postsN: '게시글', searchBtn: '검색',
       noticeHide: '공지 숨기기', perPage: '{n}개씩', h_views: '조회', viewsN: '조회 {n}', mustRead: '필독', loginToComment: '로그인 후 이용 가능합니다.', loginToJoin: '로그인 후 참여 신청할 수 있어요',
-      d_all: '부산에서 함께할 사람을 찾는 글을 모두 모았어요.', d_traveler: '부산에 여행 오는 사람들이 쓴 글이에요.', d_local: '부산에 사는 사람들이 쓴 글이에요.', d_cat: '말머리 \'{c}\' 글만 모았어요.', d_my: '내가 쓴 글이에요.', d_mine: '내가 참여 신청했거나 참여 중인 글이에요.',
+      d_all: '부산에서 함께할 사람을 찾는 글을 모두 모았어요.', d_traveler: '부산에 여행 오는 사람들이 쓴 글이에요.', d_local: '부산에 사는 사람들이 쓴 글이에요.', d_cat: '말머리 \'{c}\' 글만 모았어요.', d_my: '내가 쓴 글이에요.', d_mine: '내가 참여 중인 글이에요.',
       mannerShort: '매너 하트', countryNone: '국가 정보 없음', close: '닫기',
       privacy: '개인정보처리방침', firstTime: '처음이세요? 이용 방법', findBoth: '아이디·비밀번호 찾기',
       foot: '실명·이메일은 게시판에 보이지 않아요. 연락 방법은 참여가 확정된 같은 방 사람끼리만 보여요.',
@@ -596,11 +668,11 @@
       joinT: '이메일로 시작하기', joinD: '처음이면 가입, 이미 가입했으면 로그인이에요. 메일로 온 링크를 누르면 이메일 인증이 끝나요. 비밀번호는 없어요.',
       joinSteps: '① 이메일 인증 → ② 프로필 사진·동의 → ③ 자유롭게 글쓰기', email: '이메일', sendLink: '인증 메일 받기',
       linkSent: '메일을 보냈어요. 메일함(스팸함 포함)에서 링크를 눌러 주세요. 링크를 누른 기기에서 로그인돼요.', bad_email: '이메일 주소를 확인해 주세요.', too_many: '잠시 뒤에 다시 시도해 주세요.',
-      setupT: '가입 마무리', setupD: '프로필 사진과 필수 동의만 하면 끝이에요.', setupNeed: '가입을 마무리해 주세요 (프로필 사진·동의).', setupGo: '가입 마무리하기',
+      setupT: '가입 마무리', setupD: '프로필 사진·국가·필수 동의만 하면 끝이에요.', setupNeed: '가입을 마무리해 주세요 (프로필 사진·국가·동의).', setupGo: '가입 마무리하기',
       photoL: '프로필 사진', photoPick: '사진 선택', photoChange: '사진 바꾸기', photoHint: '게시판에 공개돼요. 얼굴이 아니어도 돼요. 좋아하는 활동, 부산 풍경, 반려동물 사진도 좋아요. 연락처나 다른 사람 얼굴이 담긴 사진은 지워질 수 있어요.',
       nickL: '닉네임', nickHint: '2~16자. 실명·연락처는 쓰지 마세요. 비우면 자동으로 만들어 드려요.',
       contactL: '연락 방법', contactPh: '예: 카톡 ID busan_mei / 인스타 @mei / WhatsApp +886…', contactHint: '내가 참여 확정된 방의 사람에게만 보여요. 비워 둬도 돼요.',
-      countryL: '국가', countryPh: '예: 대한민국, Taiwan, Japan', countryHint: '닉네임 옆에 국기로 보여요. 비워 둬도 돼요.',
+      countryL: '국가', countryPh: '예: 대한민국, Taiwan, Japan', countryHint: '닉네임 옆에 국기로 보여요.',
       optional: '(선택)', agreeT: '필수 동의', agreeAll: '모두 동의',
       ag_priv: '개인정보 수집·이용에 동의합니다.', ag_privD: '수집: 아이디, 비밀번호(암호화 저장), 이메일, 닉네임, 프로필 사진, 연락 방법·국가(선택), 내가 쓴 글·댓글. 목적: 가입·로그인, 게시판 운영, 같은 방 사람에게 연락 방법 전달, 신고 처리. 보관: 탈퇴를 요청하거나 마지막 이용 후 1년이 지나면 지체 없이 삭제. 저장: 구글 시트(Google LLC, 국외 서버).',
       ag_safe: '만남 규칙을 지키겠습니다.', ag_safeD: '낮·공개 장소에서 만나고 밤 10시 전에 마무리해요. 숙소·집·개인 차량·술 중심 활동은 안 돼요. 이성 만남·데이트 목적 글은 지워지고 이용이 막혀요. 각자 계산해요.',
@@ -616,15 +688,15 @@
       blocked: '이성 만남·데이트 목적의 표현은 쓸 수 없어요.', limit: '오늘은 더 쓸 수 없어요.', too_many_posts: '모집 중인 글은 5개까지예요. 다른 글을 마감해 주세요.',
       myInfo: '내 정보', noLinkT: '로그인하고 함께해요', noAccount: '이메일 인증과 프로필 사진만 있으면 가입 끝.', joinBtn: '가입 · 로그인',
       goMine: '내 글', myCmts: '내가 쓴 댓글', myRooms: '참여 중인 방', myReqs: '신청한 글', reqs: '참여 신청',
-      treeAll: '전체글', treeT: '여행인 글', treeL: '현지인 글', treeCats: '말머리', treeMe: '내 활동', mine: '참여·신청한 글', myPosts: '내가 쓴 글',
+      treeAll: '전체글', treeT: '여행인 글', treeL: '현지인 글', treeCats: '말머리', treeMe: '내 활동', mine: '참여 중인 글', myPosts: '내가 쓴 글',
       calT: '📅 날짜로 찾기', calHint: '숫자는 그날 만날 수 있는 글 수예요. 누르면 그날 글만 보여요.', dayN: '{d} 글 {n}개', clearDay: '날짜 해제',
       searchSort: '검색·정렬', search: '검색 (제목·내용·지역)', sortNew: '최신순', sortSoon: '날짜 가까운 순', openOnly: '모집중만',
       c_all: '전체', c_meal: '식사', c_companion: '동행', c_sport: '운동·직관', c_culture: '문화·체험', c_family: '가족',
       h_no: '번호', h_cat: '말머리', h_title: '제목', h_who: '작성자', h_when: '플랜', h_date: '작성일', h_st: '상태',
       st_open: '모집중', st_closed: '마감', notice: '공지', noticeT: '[필독] 이용 방법과 만남 규칙', staff: 'LoKo.i',
-      n1: '이메일 인증과 프로필 사진(얼굴이 아니어도 돼요)으로 가입해요.', n2: '날짜·지역·여행인/현지인만 고르고 내용은 자유롭게 써요.', n3: '마음에 드는 글에 "참여 신청" → 글쓴이가 수락하면 같은 방 사람끼리 연락 방법과 모임 약속이 보여요. 약속은 직접 잡아요.',
+      n1: '이메일 인증과 프로필 사진(얼굴이 아니어도 돼요)으로 가입해요.', n2: '날짜·지역·여행인/현지인만 고르고 내용은 자유롭게 써요.', n3: '마음에 드는 글에 댓글로 참여 의사를 남겨요 → 글쓴이가 참여자로 추가하면 같은 방 사람끼리 연락 방법이 보여요. 약속은 직접 잡아요.',
       n4: '닉네임 옆 하트는 매너 지수예요. 50에서 시작해서 모임이 잘 끝나면 올라가고(빨강), 신고·노쇼가 있으면 내려가요(파랑).',
-      posts: '글 {n}개', prev: '이전', next: '다음', none: '아직 글이 없어요. 첫 글을 올려 주세요!', noneMine: '아직 참여 신청한 글이 없어요.', noneMy: '아직 쓴 글이 없어요.', noHit: '검색 결과가 없어요.',
+      posts: '글 {n}개', prev: '이전', next: '다음', none: '아직 글이 없어요. 첫 글을 올려 주세요!', noneMine: '아직 참여 중인 글이 없어요.', noneMy: '아직 쓴 글이 없어요.', noHit: '검색 결과가 없어요.',
       today: '오늘', tomorrow: '내일', traveler: '여행인', local: '현지인', all: '전체', myPost: '내 글', applied: '신청함', joinedTag: '참여 중', hiddenTag: '내림',
       back: '목록으로', toTop: '맨 위로', postedOn: '등록 {d}', edited: '수정됨', commentsN: '댓글 {n}', detailInfo: '날짜·지역',
       dateLbl: '날짜', areaLbl: '지역', nearX: '{a} 일대', radiusX: '반경 {r}', mapNote: '대략적인 범위예요. 정확한 장소는 같은 방에서 정해요.',
@@ -642,14 +714,21 @@
       msgL: '한마디', msgPh: '예: 저도 돼지국밥 좋아해요! 남포동 단골집 같이 가요.', msgHint: '상대 언어로 번역해서 전달돼요. 연락처는 적지 마세요 (자동으로 지워져요).',
       send: '참여 신청', sending: '보내는 중…', sendFail: '보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', needJoin: '참여 신청과 댓글은 가입한 사람만 할 수 있어요.',
       own: '내 글이에요.', closed: '이 글은 마감됐어요.', invalid: '로그인 정보가 맞지 않아요. 다시 로그인해 주세요.',
-      cmt: '댓글', cmtPh: '궁금한 점을 물어보세요. 예: 오후 3시도 괜찮아요?', cmtHint: '보는 사람 언어로 번역돼요. 연락처는 자동으로 지워져요.', cmtSend: '등록', cmtNone: '아직 댓글이 없어요. 첫 댓글을 남겨 보세요.',
+      cmt: '댓글', cmtPh: '함께하고 싶으면 댓글로 알려 주세요. 궁금한 점도 물어보세요.', cmtHint: '보는 사람 언어로 번역돼요. 연락처는 자동으로 지워져요.', cmtSend: '등록', cmtNone: '아직 댓글이 없어요. 첫 댓글을 남겨 보세요.',
       author: '글쓴이', hideC: '숨기기', delC: '삭제', report: '신고', reported: '신고함', hideCAsk: '이 댓글을 숨길까요?', delCAsk: '내 댓글을 지울까요?', reportAsk: '이 댓글을 신고할까요? 신고가 쌓이면 숨겨져요.', empty: '내용을 적어 주세요.', cmtMine: '내 댓글',
+      schedL: '날짜·시간·장소', fromL2: '시작 날짜', toL2: '끝 날짜', toHint: '하루면 비워 두세요', timeL: '시간', timeNone: '정하지 않음', placeL: '만날 곳', placePh2: '예: 남포역 1번 출구',
+      schedHint: '시간·만날 곳은 선택이에요. 공개된 장소에서 밤 10시 전에 마무리해요. 숙소·집·술집은 안 돼요.', timeLbl: '시간', placeLbl: '만날 곳', tbd: '참여자끼리 정해요',
+      countryPick: '국가를 골라 주세요', countryTop: '자주 고르는 국가', countryAll: '전체 국가', need_country: '국가를 골라 주세요.',
+      bioL: '개인소개', bioPh: '예: 부산 사는 직장인이에요. 러닝이랑 야구 직관 좋아해요. 영어 조금 해요.', bioHint: '내 사진이나 닉네임을 누르면 보여요. 200자까지, 연락처는 자동으로 지워져요.', bad_bio: '개인소개에 쓸 수 없는 표현이 있어요.', bioNone: '아직 소개가 없어요.',
+      addMember: '참여자로 추가', addAsk: '{n} 님을 참여자로 추가할까요? 같은 방 사람끼리 연락 방법이 보여요.', left: '이 분은 스스로 나갔어요. 같은 댓글로는 다시 추가할 수 없어요.', leftTag: '나감', memberTag: '참여자', meTag: '나',
+      autoTr: '자동 번역 ·', orig: '원문 보기', reply: '답글', replyPh: '답글을 적어 주세요.', bad_parent: '답글을 달 수 없는 댓글이에요.',
+      joinHint: '함께하고 싶으면 댓글로 알려 주세요. 글쓴이가 참여자로 추가하면 같은 방 사람끼리 연락 방법이 보여요.', ownerHint: '댓글의 "참여자로 추가"를 눌러 함께할 사람을 골라요. 추가된 사람은 언제든 나갈 수 있어요.',
       rules: '만남 규칙: 낮·공개 장소, 밤 10시 전 마무리, 숙소·집·개인 차량·술 중심 활동 금지, 각자 계산.'
     },
     en: {
       title: 'Busan buddy board', sub: 'Find a buddy for your Busan trip.', loading: 'Loading…', fail: 'Couldn’t load. Please try again later.', board: 'Board',
       idL: 'ID', idPh: 'ID or email', pwL: 'Password', pw2L: 'Confirm password', needId: 'Please enter your ID.', needPw: 'Please enter your password.',
-      findId: 'Find ID', findPw: 'Reset password', signup: 'Sign up', loginJoin: 'Log in · Sign up', loginFirst: 'Log in to write posts and ask to join.',
+      findId: 'Find ID', findPw: 'Reset password', signup: 'Sign up', loginJoin: 'Log in · Sign up', loginFirst: 'Log in to write posts and join through comments.',
       resend: 'Resend email', resent: 'Sent again.', signupD: 'We’ll email you a confirmation link. Tap it to finish signing up.',
       idHint: 'Start with a lowercase letter; 4–16 letters, numbers or _', pwHint: 'At least 8 characters, with letters and numbers.', emailHint: 'Used only to confirm your account and recover your ID or password. Never shown on the board.',
       pwMismatch: 'The passwords don’t match.', signupBtn: 'Sign up', haveAcc: 'Already a member?', checkMail: 'Check your inbox',
@@ -663,7 +742,7 @@
       resetDone: 'Password changed. You’re logged in.', pwChangeT: 'Change password', pwOld: 'Current password', pwNew: 'New password', pwChanged: 'Password changed.', seeMore: 'Details',
       translate: 'Translate', cafeInfo: 'About', myAct: 'My activity', manager: 'Manager', since: 'Since 2026.11.18', membersN: 'Members', postsN: 'Posts', searchBtn: 'Search',
       noticeHide: 'Hide notices', perPage: '{n} per page', h_views: 'Views', viewsN: '{n} views', mustRead: 'Must read', loginToComment: 'Log in to comment.', loginToJoin: 'Log in to ask to join',
-      d_all: 'Every post from people looking for company in Busan.', d_traveler: 'Posts by people visiting Busan.', d_local: 'Posts by people who live in Busan.', d_cat: 'Only "{c}" posts.', d_my: 'Posts you wrote.', d_mine: 'Posts you asked to join or joined.',
+      d_all: 'Every post from people looking for company in Busan.', d_traveler: 'Posts by people visiting Busan.', d_local: 'Posts by people who live in Busan.', d_cat: 'Only "{c}" posts.', d_my: 'Posts you wrote.', d_mine: 'Posts you joined.',
       mannerShort: 'Manner heart', countryNone: 'No country given', close: 'Close',
       privacy: 'Privacy policy', firstTime: 'New here? How it works', findBoth: 'Find ID / password',
       foot: 'Emails and real names never appear here. Contact details are shown only to members of the same group.',
@@ -671,11 +750,11 @@
       joinT: 'Start with your email', joinD: 'New here? This signs you up. Already a member? This logs you in. Tap the link we email you to confirm your address. No password needed.',
       joinSteps: '① Confirm your email → ② Profile photo & agreements → ③ Post freely', email: 'Email', sendLink: 'Email me a link',
       linkSent: 'Sent! Open the link in your inbox (check spam too). You’ll be logged in on the device where you open it.', bad_email: 'Please check the email address.', too_many: 'Please try again a bit later.',
-      setupT: 'Finish signing up', setupD: 'Just a profile photo and the required agreements.', setupNeed: 'Please finish signing up (profile photo and agreements).', setupGo: 'Finish signing up',
+      setupT: 'Finish signing up', setupD: 'Just a profile photo, your country and the required agreements.', setupNeed: 'Please finish signing up (profile photo, country and agreements).', setupGo: 'Finish signing up',
       photoL: 'Profile photo', photoPick: 'Choose photo', photoChange: 'Change photo', photoHint: 'Shown on the board. It doesn’t have to be your face: something you love doing, a Busan view or your pet works too. Photos with contact details or other people’s faces may be removed.',
       nickL: 'Nickname', nickHint: '2–16 characters. No real name or contact details. Leave empty to get one made for you.',
       contactL: 'How to reach you', contactPh: 'e.g. LINE mei_tw / Instagram @mei / WhatsApp +886…', contactHint: 'Shown only to people in a group you’ve joined. You can leave it empty.',
-      countryL: 'Country', countryPh: 'e.g. Taiwan, Japan, USA', countryHint: 'Shown as a flag next to your nickname. You can leave it empty.',
+      countryL: 'Country', countryPh: 'e.g. Taiwan, Japan, USA', countryHint: 'Shown as a flag next to your nickname.',
       optional: '(optional)', agreeT: 'Required agreements', agreeAll: 'Agree to all',
       ag_priv: 'I agree to the collection and use of my personal information.', ag_privD: 'Collected: ID, password (stored encrypted), email, nickname, profile photo, contact and country (optional), your posts and comments. Used for: sign-up and login, running the board, sharing your contact with your group, handling reports. Kept: deleted without delay when you ask us to delete your account or 1 year after your last use. Stored in Google Sheets (Google LLC, servers outside Korea).',
       ag_safe: 'I will follow the meet-up rules.', ag_safeD: 'Meet in daytime, in public places, and wrap up by 10 pm. No homes, hotels, private cars or drinking-focused plans. Dating posts are removed and the account is blocked. Everyone pays their own way.',
@@ -691,15 +770,15 @@
       blocked: 'Dating or romance-related messages are not allowed.', limit: 'You’ve reached today’s limit.', too_many_posts: 'You can have up to 5 open posts. Please close one first.',
       myInfo: 'My info', noLinkT: 'Log in to join in', noAccount: 'Just confirm your email and add a profile photo.', joinBtn: 'Sign up · Log in',
       goMine: 'My posts', myCmts: 'My comments', myRooms: 'Groups I joined', myReqs: 'My requests', reqs: 'Join requests',
-      treeAll: 'All posts', treeT: 'Travelers', treeL: 'Locals', treeCats: 'Categories', treeMe: 'My activity', mine: 'Joined & requested', myPosts: 'My posts',
+      treeAll: 'All posts', treeT: 'Travelers', treeL: 'Locals', treeCats: 'Categories', treeMe: 'My activity', mine: 'Joined', myPosts: 'My posts',
       calT: '📅 Find by date', calHint: 'Numbers show posts for that day. Tap a date to see only those.', dayN: '{d}: {n} posts', clearDay: 'Clear date',
       searchSort: 'Search & sort', search: 'Search (title, text, area)', sortNew: 'Newest', sortSoon: 'Soonest date', openOnly: 'Open only',
       c_all: 'All', c_meal: 'Meal', c_companion: 'Explore', c_sport: 'Sports', c_culture: 'Culture', c_family: 'Family',
       h_no: 'No.', h_cat: 'Type', h_title: 'Title', h_who: 'Author', h_when: 'Plan', h_date: 'Posted', h_st: 'Status',
       st_open: 'Open', st_closed: 'Closed', notice: 'Notice', noticeT: '[Read first] How it works & meet-up rules', staff: 'LoKo.i',
-      n1: 'Sign up with your email and a profile photo (it doesn’t have to be your face).', n2: 'Pick the dates, the area and whether you’re a traveler or a local, then write freely.', n3: 'Ask to join a post you like. When the poster accepts, the group sees each other’s contacts and the plan, and arranges it themselves.',
+      n1: 'Sign up with your email and a profile photo (it doesn’t have to be your face).', n2: 'Pick the dates, the area and whether you’re a traveler or a local, then write freely.', n3: 'Comment on a post you like. When the poster adds you as a member, the group sees each other’s contacts and arranges it themselves.',
       n4: 'The heart next to each nickname is a manner score. It starts at 50, goes up (red) after good meetups and down (blue) with reports or no-shows.',
-      posts: '{n} posts', prev: 'Prev', next: 'Next', none: 'No posts yet. Be the first!', noneMine: 'You haven’t asked to join any post yet.', noneMy: 'You haven’t posted yet.', noHit: 'No results.',
+      posts: '{n} posts', prev: 'Prev', next: 'Next', none: 'No posts yet. Be the first!', noneMine: 'You haven’t joined any post yet.', noneMy: 'You haven’t posted yet.', noHit: 'No results.',
       today: 'Today', tomorrow: 'Tomorrow', traveler: 'Traveler', local: 'Local', all: 'All', myPost: 'Mine', applied: 'Requested', joinedTag: 'Joined', hiddenTag: 'Hidden',
       back: 'Back to list', toTop: 'Top', postedOn: 'Posted {d}', edited: 'edited', commentsN: '{n} comments', detailInfo: 'Dates & area',
       dateLbl: 'Dates', areaLbl: 'Area', nearX: 'around {a}', radiusX: 'within {r}', mapNote: 'Rough area only. The exact spot is decided within the group.',
@@ -717,14 +796,21 @@
       msgL: 'A short note', msgPh: 'e.g. I love pork soup too! Let’s try my favorite place in Nampo.', msgHint: 'We translate it for them. Don’t add contact details (they are removed).',
       send: 'Ask to join', sending: 'Sending…', sendFail: 'Couldn’t send. Please try again.', needJoin: 'Sign up to ask to join or comment.',
       own: 'This is your post.', closed: 'This post is closed.', invalid: 'Your login isn’t valid. Please log in again.',
-      cmt: 'Comments', cmtPh: 'Ask a question. e.g. Is 3 pm okay too?', cmtHint: 'Translated for each reader. Contact details are removed.', cmtSend: 'Post', cmtNone: 'No comments yet. Be the first.',
+      cmt: 'Comments', cmtPh: 'Want to join? Say so here. Questions are welcome too.', cmtHint: 'Translated for each reader. Contact details are removed.', cmtSend: 'Post', cmtNone: 'No comments yet. Be the first.',
       author: 'Poster', hideC: 'Hide', delC: 'Delete', report: 'Report', reported: 'Reported', hideCAsk: 'Hide this comment?', delCAsk: 'Delete your comment?', reportAsk: 'Report this comment? It is hidden after a few reports.', empty: 'Please write something.', cmtMine: 'Mine',
+      schedL: 'Date · time · place', fromL2: 'Start date', toL2: 'End date', toHint: 'Leave empty for one day', timeL: 'Time', timeNone: 'Not set', placeL: 'Meeting point', placePh2: 'e.g. Nampo Station exit 1',
+      schedHint: 'Time and meeting point are optional. Public places only, wrap up by 10 pm. No hotels, homes or bars.', timeLbl: 'Time', placeLbl: 'Meeting point', tbd: 'Decided together',
+      countryPick: 'Choose your country', countryTop: 'Common', countryAll: 'All countries', need_country: 'Please choose your country.',
+      bioL: 'About me', bioPh: 'e.g. Office worker in Busan. I love running and baseball games. I speak some English.', bioHint: 'Shown when someone taps your photo or nickname. Up to 200 characters; contacts are removed.', bad_bio: 'Your intro has words that aren’t allowed.', bioNone: 'No intro yet.',
+      addMember: 'Add as member', addAsk: 'Add {n} to this group? Members can see each other’s contacts.', left: 'This person left on their own. You can’t add them again from the same comment.', leftTag: 'Left', memberTag: 'Member', meTag: 'Me',
+      autoTr: 'Auto-translated ·', orig: 'see original', reply: 'Reply', replyPh: 'Write a reply', bad_parent: 'You can’t reply to this comment.',
+      joinHint: 'Want to join? Say so in the comments. When the poster adds you, the group can see each other’s contacts.', ownerHint: 'Tap "Add as member" on a comment to pick who joins. Members can leave any time.',
       rules: 'Rules: daytime, public places, wrap up by 10 pm, no homes, hotels, private cars or drinking-focused plans, everyone pays their own way.'
     },
     zh: {
       title: '釜山揪團留言板', sub: '在釜山旅行找旅伴。', loading: '載入中…', fail: '無法載入，請稍後再試。', board: '留言板',
       idL: '帳號', idPh: '帳號或電子郵件', pwL: '密碼', pw2L: '確認密碼', needId: '請輸入帳號。', needPw: '請輸入密碼。',
-      findId: '找回帳號', findPw: '重設密碼', signup: '註冊', loginJoin: '登入 · 註冊', loginFirst: '登入後就能發文和申請加入。',
+      findId: '找回帳號', findPw: '重設密碼', signup: '註冊', loginJoin: '登入 · 註冊', loginFirst: '登入後就能發文並用留言加入。',
       resend: '重寄驗證信', resent: '已重新寄出。', signupD: '註冊後會寄驗證連結到你的信箱，點連結就完成註冊。',
       idHint: '以小寫英文字母開頭，英文・數字・_ 共 4～16 字', pwHint: '至少 8 個字，英文和數字都要有。', emailHint: '只用來驗證帳號和找回帳號・密碼，不會出現在留言板上。',
       pwMismatch: '兩次輸入的密碼不一樣。', signupBtn: '註冊', haveAcc: '已經是會員了嗎？', checkMail: '請查看信箱',
@@ -738,7 +824,7 @@
       resetDone: '密碼已更改，已登入。', pwChangeT: '變更密碼', pwOld: '目前密碼', pwNew: '新密碼', pwChanged: '密碼已更改。', seeMore: '詳細',
       translate: '翻譯網站', cafeInfo: '社團資訊', myAct: '我的活動', manager: '管理員', since: '2026.11.18. 開設', membersN: '會員', postsN: '貼文', searchBtn: '搜尋',
       noticeHide: '隱藏公告', perPage: '每頁 {n} 篇', h_views: '瀏覽', viewsN: '瀏覽 {n}', mustRead: '必讀', loginToComment: '登入後才能留言。', loginToJoin: '登入後才能申請加入',
-      d_all: '在釜山找同伴的所有貼文。', d_traveler: '來釜山旅行的人寫的貼文。', d_local: '住在釜山的人寫的貼文。', d_cat: '只看「{c}」分類。', d_my: '我寫的貼文。', d_mine: '我申請加入或已加入的貼文。',
+      d_all: '在釜山找同伴的所有貼文。', d_traveler: '來釜山旅行的人寫的貼文。', d_local: '住在釜山的人寫的貼文。', d_cat: '只看「{c}」分類。', d_my: '我寫的貼文。', d_mine: '我已加入的貼文。',
       mannerShort: '禮貌愛心', countryNone: '未填國家', close: '關閉',
       privacy: '隱私權政策', firstTime: '第一次來？使用方式', findBoth: '找回帳號・密碼',
       foot: '真名和電子郵件不會出現在這裡。聯絡方式只給確定加入的同團成員看。',
@@ -746,11 +832,11 @@
       joinT: '用電子郵件開始', joinD: '第一次來就是註冊，已經是會員就是登入。點信裡的連結就完成電子郵件驗證。不需要密碼。',
       joinSteps: '① 驗證電子郵件 → ② 大頭貼・同意事項 → ③ 自由發文', email: '電子郵件', sendLink: '寄驗證信給我',
       linkSent: '已寄出！請在收件匣（含垃圾郵件）點連結，會在點連結的裝置上登入。', bad_email: '請確認電子郵件地址。', too_many: '請稍後再試。',
-      setupT: '完成註冊', setupD: '只要大頭貼和必要的同意事項。', setupNeed: '請完成註冊（大頭貼・同意事項）。', setupGo: '完成註冊',
+      setupT: '完成註冊', setupD: '只要大頭貼、國家和必要的同意事項。', setupNeed: '請完成註冊（大頭貼・國家・同意事項）。', setupGo: '完成註冊',
       photoL: '大頭貼', photoPick: '選擇照片', photoChange: '換照片', photoHint: '會公開在留言板上。不一定要是臉，喜歡的活動、釜山風景或寵物照都可以。含聯絡方式或他人臉部的照片可能會被移除。',
       nickL: '暱稱', nickHint: '2～16 個字。請不要用真名或聯絡方式。留空會自動幫你取。',
       contactL: '聯絡方式', contactPh: '例：LINE mei_tw / IG @mei / WhatsApp +886…', contactHint: '只給你確定加入的團員看。可以留空。',
-      countryL: '國家', countryPh: '例：台灣、日本、韓國', countryHint: '會以國旗顯示在暱稱旁。可以留空。',
+      countryL: '國家', countryPh: '例：台灣、日本、韓國', countryHint: '會以國旗顯示在暱稱旁。',
       optional: '（選填）', agreeT: '必要同意事項', agreeAll: '全部同意',
       ag_priv: '我同意蒐集與使用我的個人資料。', ag_privD: '蒐集：帳號、密碼（加密儲存）、電子郵件、暱稱、大頭貼、聯絡方式與國家（選填）、你的貼文與留言。目的：註冊與登入、經營留言板、把聯絡方式給同團成員、處理檢舉。保存：要求刪除帳號或最後一次使用滿 1 年後立即刪除。儲存於 Google 試算表（Google LLC，伺服器在韓國境外）。',
       ag_safe: '我會遵守見面規則。', ag_safeD: '白天在公開場所見面，晚上 10 點前結束。不去住處、飯店、私家車，不以喝酒為主。約會目的的貼文會被刪除並停權。各付各的。',
@@ -766,15 +852,15 @@
       blocked: '不能發表約會或交往目的的內容。', limit: '今天已達上限。', too_many_posts: '徵求中的貼文最多 5 篇，請先截止其中一篇。',
       myInfo: '我的資訊', noLinkT: '登入一起參加', noAccount: '只要驗證電子郵件和上傳大頭貼就完成註冊。', joinBtn: '註冊 · 登入',
       goMine: '我的貼文', myCmts: '我的留言', myRooms: '已加入的團', myReqs: '已申請的貼文', reqs: '加入申請',
-      treeAll: '全部貼文', treeT: '旅人貼文', treeL: '在地人貼文', treeCats: '分類', treeMe: '我的活動', mine: '已加入・已申請', myPosts: '我的貼文',
+      treeAll: '全部貼文', treeT: '旅人貼文', treeL: '在地人貼文', treeCats: '分類', treeMe: '我的活動', mine: '已加入', myPosts: '我的貼文',
       calT: '📅 用日期找', calHint: '數字是當天可以見面的貼文數。點日期只看那天的貼文。', dayN: '{d}：{n} 篇', clearDay: '取消日期',
       searchSort: '搜尋・排序', search: '搜尋（標題、內容、地區）', sortNew: '最新', sortSoon: '日期最近', openOnly: '只看徵求中',
       c_all: '全部', c_meal: '吃飯', c_companion: '同行', c_sport: '運動·看球', c_culture: '文化體驗', c_family: '親子',
       h_no: '編號', h_cat: '分類', h_title: '標題', h_who: '作者', h_when: '計畫', h_date: '發文日', h_st: '狀態',
       st_open: '徵求中', st_closed: '已截止', notice: '公告', noticeT: '[必讀] 使用方式與見面規則', staff: 'LoKo.i',
-      n1: '用電子郵件和大頭貼（不一定要是臉）註冊。', n2: '選好日期、地區、旅人或在地人，內容自由寫。', n3: '在喜歡的貼文按「申請加入」。發文者接受後，團員會看到彼此的聯絡方式和約定，自己約時間。',
+      n1: '用電子郵件和大頭貼（不一定要是臉）註冊。', n2: '選好日期、地區、旅人或在地人，內容自由寫。', n3: '在喜歡的貼文留言表達想加入。發文者把你加為成員後，同團成員會看到彼此的聯絡方式，自己約時間。',
       n4: '暱稱旁的愛心是禮貌指數。從 50 開始，見面順利會上升（紅色），被檢舉或放鳥會下降（藍色）。',
-      posts: '{n} 篇', prev: '上一頁', next: '下一頁', none: '還沒有貼文，來發第一篇吧！', noneMine: '你還沒有申請加入任何貼文。', noneMy: '你還沒有發文。', noHit: '沒有結果。',
+      posts: '{n} 篇', prev: '上一頁', next: '下一頁', none: '還沒有貼文，來發第一篇吧！', noneMine: '你還沒有加入任何貼文。', noneMy: '你還沒有發文。', noHit: '沒有結果。',
       today: '今天', tomorrow: '明天', traveler: '旅人', local: '在地人', all: '全部', myPost: '我的', applied: '已申請', joinedTag: '已加入', hiddenTag: '已隱藏',
       back: '回列表', toTop: '回頂端', postedOn: '發文 {d}', edited: '已編輯', commentsN: '留言 {n}', detailInfo: '日期・地區',
       dateLbl: '日期', areaLbl: '地區', nearX: '{a}一帶', radiusX: '半徑 {r}', mapNote: '只是大概的範圍，確切地點在團內決定。',
@@ -792,8 +878,15 @@
       msgL: '想說的話', msgPh: '例：我也愛豬肉湯飯！一起去南浦的愛店吧。', msgHint: '我們會翻譯給對方。請勿留下聯絡方式（會自動刪除）。',
       send: '申請加入', sending: '傳送中…', sendFail: '傳送失敗，請稍後再試。', needJoin: '註冊後才能申請加入或留言。',
       own: '這是你的貼文。', closed: '這篇貼文已截止。', invalid: '登入資訊不正確，請重新登入。',
-      cmt: '留言', cmtPh: '有問題可以問喔。例：下午 3 點也可以嗎？', cmtHint: '會翻譯成每位讀者的語言。聯絡方式會自動刪除。', cmtSend: '送出', cmtNone: '還沒有留言，來留第一則吧。',
+      cmt: '留言', cmtPh: '想加入請留言告訴我們，也歡迎發問。', cmtHint: '會翻譯成每位讀者的語言。聯絡方式會自動刪除。', cmtSend: '送出', cmtNone: '還沒有留言，來留第一則吧。',
       author: '發文者', hideC: '隱藏', delC: '刪除', report: '檢舉', reported: '已檢舉', hideCAsk: '要隱藏這則留言嗎？', delCAsk: '要刪除你的留言嗎？', reportAsk: '要檢舉這則留言嗎？累積檢舉後會被隱藏。', empty: '請輸入內容。', cmtMine: '我的',
+      schedL: '日期・時間・地點', fromL2: '開始日期', toL2: '結束日期', toHint: '只有一天就留空', timeL: '時間', timeNone: '未定', placeL: '見面地點', placePh2: '例：南浦站 1 號出口',
+      schedHint: '時間和見面地點可不填。只在公開場所，晚上 10 點前結束。不可約在住處、家裡或酒吧。', timeLbl: '時間', placeLbl: '見面地點', tbd: '成員一起決定',
+      countryPick: '請選擇國家', countryTop: '常用', countryAll: '所有國家', need_country: '請選擇國家。',
+      bioL: '自我介紹', bioPh: '例：住在釜山的上班族，喜歡跑步和看棒球，會說一點英文。', bioHint: '別人點你的大頭貼或暱稱時會看到。最多 200 字，聯絡方式會自動刪除。', bad_bio: '自我介紹裡有不能使用的字詞。', bioNone: '還沒有自我介紹。',
+      addMember: '加為成員', addAsk: '要把 {n} 加為成員嗎？成員之間會看到彼此的聯絡方式。', left: '這位已自行退出，不能用同一則留言再加入。', leftTag: '已退出', memberTag: '成員', meTag: '我',
+      autoTr: '自動翻譯・', orig: '看原文', reply: '回覆', replyPh: '輸入回覆', bad_parent: '無法回覆這則留言。',
+      joinHint: '想加入的話請留言告訴發文者。發文者把你加為成員後，同團成員會看到彼此的聯絡方式。', ownerHint: '在留言按「加為成員」挑選一起去的人。成員隨時可以退出。',
       rules: '規則：白天、公開場所，晚上 10 點前結束，不去住處、飯店、私家車，不以喝酒為主，各付各的。'
     }
   };
@@ -801,9 +894,9 @@
   var NOTICES = {
     ko: [
       { id: 'how', t: '[필독] 이용 방법', list: [
-        '가입: 오른쪽 위 "로그인" → 이메일을 넣으면 인증 메일이 와요. 메일의 링크를 누르고 프로필 사진(얼굴이 아니어도 돼요)과 필수 동의만 하면 끝. 비밀번호는 없어요.',
-        '글쓰기: 여행인인지 현지인인지 고르고, 날짜와 지도에서 만날 동네를 골라요. 내용은 하고 싶은 것·시간대·쓸 수 있는 언어 등을 자유롭게 적어요.',
-        '참여: 마음에 드는 글에 "참여 신청" → 글쓴이가 수락하면 같은 방 사람끼리 연락 방법과 모임 약속이 보여요. 약속은 직접 잡아요. LoKo.i는 중간에 끼지 않아요.',
+        '가입: 오른쪽 위 "회원가입" → 아이디·비밀번호·이메일, 프로필 사진(얼굴이 아니어도 돼요)·국가·필수 동의를 넣으면 인증 메일이 와요. 메일의 링크를 누르면 끝.',
+        '글쓰기: 여행인인지 현지인인지 고르고, 날짜·시간·만날 곳과 지도에서 동네를 골라요. 내용은 하고 싶은 것·쓸 수 있는 언어 등을 자유롭게 적어요.',
+        '참여: 마음에 드는 글에 댓글로 함께하고 싶다고 남겨요 → 글쓴이가 "참여자로 추가"하면 같은 방 사람끼리 연락 방법이 보여요. 참여자는 언제든 나갈 수 있어요. 약속은 직접 잡고, LoKo.i는 중간에 끼지 않아요.',
         '👥 2/4는 지금 인원/모집 인원이에요. 다 차거나 날짜가 지나면 자동으로 마감돼요.',
         '닉네임 옆 하트는 매너 지수예요. 50에서 시작해 모임이 잘 끝나면 올라가고(빨강), 신고·노쇼가 있으면 내려가요(파랑).',
         '오른쪽 달력에서 날짜를 누르면 그날 만날 수 있는 글만 보여요. 글과 댓글은 보는 사람 언어로 자동 번역돼요.'] },
@@ -817,7 +910,7 @@
         ['가이드 투어인가요?', '아니요. 현지인은 유료 가이드가 아니에요. 같은 걸 좋아하는 사람끼리 함께 즐기는 거예요.'],
         ['현지인은 어떤 사람들인가요?', '부산에 살면서 여행자를 만나고 싶은 사람들이에요. 모든 회원은 이메일 인증과 프로필 사진을 거치고, 매너 하트로 지난 모임 평판을 볼 수 있어요.'],
         ['어떤 언어로 대화하나요?', '대부분 영어를 하고, 중국어·일본어를 하는 사람도 있어요. 글과 댓글은 자동 번역되니, 쓸 수 있는 언어를 글에 적어 주세요.'],
-        ['얼마나 빨리 만날 수 있나요?', '글은 바로 올라가고 바로 참여 신청을 받을 수 있어요. 가능하면 원하는 날짜 3일 전까지 올려 주세요.'],
+        ['얼마나 빨리 만날 수 있나요?', '글은 바로 올라가고 바로 댓글로 참여할 사람을 찾을 수 있어요. 가능하면 원하는 날짜 3일 전까지 올려 주세요.'],
         ['탈퇴하거나 내 정보를 지우고 싶어요.', '인스타그램 @lokoi.kr 로 DM을 보내 주세요. 바로 지워 드려요. 자세한 내용은 개인정보처리방침에 있어요.']] },
       { id: 'about', t: 'LoKo.i는 이런 곳이에요', paras: [
         '부산, 현지인과 함께. 투어도, 데이팅 앱도 아니에요. 부산을 찾은 여행자와 같은 활동을 좋아하는 부산 사람을 무료로 연결해요.',
@@ -826,9 +919,9 @@
     ],
     en: [
       { id: 'how', t: '[Read first] How it works', list: [
-        'Sign up: tap "Log in" at the top and enter your email. Open the link we send, add a profile photo (it doesn’t have to be your face) and accept the required agreements. No password.',
-        'Post: choose traveler or local, pick the dates and the neighborhood on the map, and write freely: what you want to do, time of day, languages you speak…',
-        'Join: tap "Ask to join" on a post you like. When the poster accepts, the group sees each other’s contacts and the plan, and arranges it themselves. LoKo.i doesn’t step in.',
+        'Sign up: tap "Sign up" at the top. Choose an ID and password, enter your email, add a profile photo (it doesn’t have to be your face) and your country, and accept the required agreements. Open the link we email you and you’re in.',
+        'Post: choose traveler or local, pick the dates, time, meeting point and the neighborhood on the map, and write freely: what you want to do, languages you speak…',
+        'Join: comment on a post you like. When the poster taps "Add as member", the group sees each other’s contacts. Members can leave any time. You arrange it yourselves; LoKo.i doesn’t step in.',
         '👥 2/4 means people in / group size. Posts close automatically when full or when the dates pass.',
         'The heart next to a nickname is a manner score. It starts at 50, goes up (red) after good meetups and down (blue) with reports or no-shows.',
         'Tap a date on the calendar to see only posts for that day. Posts and comments are auto-translated into your language.'] },
@@ -842,7 +935,7 @@
         ['Is this a guided tour?', 'No. Locals are not paid guides. You’re simply people who enjoy the same thing, doing it together.'],
         ['Who are the locals?', 'People who live in Busan and want to meet travelers. Every member confirms their email and adds a profile photo, and the manner heart shows how past meetups went.'],
         ['Which languages?', 'Most locals speak English, and some speak Chinese or Japanese. Posts and comments are auto-translated, so add the languages you speak to your post.'],
-        ['How fast can I meet someone?', 'Your post goes up right away and people can ask to join at once. If you can, post at least 3 days before your date.'],
+        ['How fast can I meet someone?', 'Your post goes up right away and people can comment to join at once. If you can, post at least 3 days before your date.'],
         ['How do I delete my account or data?', 'DM us on Instagram @lokoi.kr and we’ll delete it right away. See the privacy policy for details.']] },
       { id: 'about', t: 'About LoKo.i', paras: [
         'Do Busan with a local. Not a tour. Not a dating app. LoKo.i connects travelers in Busan with locals who love the same things, for free.',
@@ -851,9 +944,9 @@
     ],
     zh: [
       { id: 'how', t: '[必讀] 使用方式', list: [
-        '註冊：點右上角「登入」並輸入電子郵件。打開我們寄的連結，上傳大頭貼（不一定要是臉）並勾選必要同意事項就完成了。不需要密碼。',
-        '發文：選擇旅人或在地人，選好日期、在地圖上選見面的地區，內容自由寫：想做的事、時段、會說的語言…',
-        '加入：在喜歡的貼文按「申請加入」。發文者接受後，團員會看到彼此的聯絡方式和約定，自己約時間。LoKo.i 不介入。',
+        '註冊：點右上角「註冊」，設定帳號、密碼和電子郵件，上傳大頭貼（不一定要是臉）、選擇國家並勾選必要同意事項。點我們寄的連結就完成了。',
+        '發文：選擇旅人或在地人，選好日期、時間、見面地點並在地圖上選地區，內容自由寫：想做的事、會說的語言…',
+        '加入：在喜歡的貼文留言說想一起去。發文者按「加為成員」後，同團成員會看到彼此的聯絡方式。成員隨時可以退出。時間自己約，LoKo.i 不介入。',
         '👥 2/4 是目前人數／徵求人數。額滿或日期過了會自動截止。',
         '暱稱旁的愛心是禮貌指數。從 50 開始，見面順利會上升（紅色），被檢舉或放鳥會下降（藍色）。',
         '點右邊月曆的日期，只看那天可以見面的貼文。貼文和留言會自動翻譯成你的語言。'] },
@@ -867,7 +960,7 @@
         ['這是導覽行程嗎？', '不是。在地人不是收費導遊，只是喜歡同一件事的人一起去做。'],
         ['在地人是誰？', '住在釜山、想認識旅人的人。每位會員都驗證電子郵件並上傳大頭貼，禮貌愛心會顯示過去見面的情況。'],
         ['可以用什麼語言？', '大多數在地人會說英文，部分會說中文或日文。貼文和留言會自動翻譯，也請在貼文寫上你會說的語言。'],
-        ['多快可以見到人？', '貼文會馬上公開，大家可以立刻申請加入。可以的話，請在想見面的日期至少 3 天前發文。'],
+        ['多快可以見到人？', '貼文會馬上公開，大家可以立刻留言加入。可以的話，請在想見面的日期至少 3 天前發文。'],
         ['想刪除帳號或資料？', '請私訊 Instagram @lokoi.kr，我們會立即刪除。詳情請看隱私權政策。']] },
       { id: 'about', t: '關於 LoKo.i', paras: [
         '和在地人一起玩釜山。不是旅行團，也不是交友軟體。LoKo.i 免費連結來釜山的旅人和喜歡同樣事情的在地人。',
@@ -931,7 +1024,7 @@
   function title(p) { return p.title || p.title_src || ''; }
   function isMine(p) { return !!p.mine; }
   function myStatus(p) { return data && data.me && data.me.status ? data.me.status[p.id] || '' : ''; }
-  function sent(p) { return /^(신청|참여)$/.test(myStatus(p)); }
+  function sent(p) { return myStatus(p) === '참여'; }
   function closedOf(p) { return !!p.closed; }
   function seatNode(p) { var x = p.seats || { filled: 1, cap: 2 }; return el('span', 'seat' + (x.filled >= x.cap ? ' full' : ''), '👥 ' + t('seatsLbl', { f: x.filled, c: x.cap })); }
   function catNode(c) { return el('span', 'cat ' + c, t('c_' + c)); }
@@ -949,7 +1042,7 @@
   function unpack(d) {
     var A = d.avatars || [];
     function f(w) { if (w && w.av != null) { w.avatar = A[w.av]; delete w.av; } }
-    (d.posts || []).forEach(function (p) { f(p.author); (p.comments || []).forEach(function (c) { f(c.who); }); (p.requests || []).forEach(function (r) { f(r.who); }); (p.members || []).forEach(function (m) { f(m.who); }); });
+    (d.posts || []).forEach(function (p) { f(p.author); (p.comments || []).forEach(function (c) { f(c.who); }); (p.requests || []).forEach(function (r) { f(r.who); }); (p.members || []).forEach(function (m) { f(m.who); }); (p.people || []).forEach(function (m) { f(m.who); }); });
     return d;
   }
   function cacheKey() { return 'lokoi_board_cache_' + lang; }
@@ -1032,6 +1125,22 @@
     'brazil': 'br', '브라질': 'br', 'argentina': 'ar', 'chile': 'cl', 'turkey': 'tr', 'türkiye': 'tr', 'uae': 'ae', 'israel': 'il', 'south africa': 'za', 'egypt': 'eg'
   };
   function iso(c) { c = String(c || '').trim().toLowerCase(); return ISO[c] || (/^[a-z]{2}$/.test(c) ? c : ''); }
+  // 국가 고르기: ISO 2글자 코드 전체, 이름은 보는 사람 언어(Intl)로
+  var REGIONS = 'ad ae af ag ai al am ao ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gt gu gw gy hk hn hr ht hu id ie il im in iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sk sl sm sn so sr ss st sv sx sy sz tc td tg th tj tk tl tm tn to tr tt tv tw tz ua ug us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' ');
+  var TOP_REGIONS = ['kr', 'tw', 'hk', 'jp', 'cn', 'sg', 'my', 'th', 'vn', 'ph', 'id', 'us', 'ca', 'gb', 'au', 'de', 'fr'];
+  var rnames = null, rnLang = '';
+  function countryName(c) {
+    var code = iso(c); if (!code) return String(c || '');
+    try { if (rnLang !== lang) { rnames = new Intl.DisplayNames([lang === 'zh' ? 'zh-TW' : lang], { type: 'region' }); rnLang = lang; } return rnames.of(code.toUpperCase()) || code.toUpperCase(); } catch (e) { return code.toUpperCase(); }
+  }
+  function countrySelect(cur) {
+    var s = el('select'), o0 = el('option', null, t('countryPick')); o0.value = ''; s.appendChild(o0);
+    var g1 = el('optgroup'), g2 = el('optgroup'); g1.label = t('countryTop'); g2.label = t('countryAll');
+    TOP_REGIONS.forEach(function (c) { var o = el('option', null, countryName(c)); o.value = c; g1.appendChild(o); });
+    REGIONS.map(function (c) { return [c, countryName(c)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], lang === 'zh' ? 'zh-TW' : lang); })
+      .forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; g2.appendChild(o); });
+    s.appendChild(g1); s.appendChild(g2); s.value = iso(cur) || ''; return s;
+  }
   // 매너 하트: 50 시작, 낮을수록 파랑, 높을수록 빨강
   function heartNode(n) {
     n = typeof n === 'number' ? n : 50;
@@ -1047,7 +1156,7 @@
     var box = el('span', cls || 'c-who');
     if (w.avatar) { var av = el('img', 'av'); av.src = w.avatar; av.alt = ''; av.loading = 'lazy'; box.appendChild(av); }
     var code = iso(w.country);
-    if (code) { var f = el('span', 'fl fi fi-' + code); f.setAttribute('aria-hidden', 'true'); f.title = w.country; box.appendChild(f); }
+    if (code) { var f = el('span', 'fl fi fi-' + code); f.setAttribute('aria-hidden', 'true'); f.title = countryName(w.country); box.appendChild(f); }
     box.appendChild(el('span', 'nick', w.nick || '?'));
     box.appendChild(heartNode(w.manner));
     if (kind) { if (compact) { var ki = el('span', 'kic', kind === 'traveler' ? '🧳' : '🏠'); ki.title = t(kind); box.appendChild(ki); } else box.appendChild(el('span', 'kind ' + kind, t(kind))); }
@@ -1067,7 +1176,8 @@
     var nm = el('div', 'nm'); var code = iso(w.country);
     if (code) { var f = el('span', 'fl fi fi-' + code); f.setAttribute('aria-hidden', 'true'); nm.appendChild(f); }
     nm.appendChild(document.createTextNode(w.nick)); nm.appendChild(heartNode(w.manner)); c.appendChild(nm);
-    c.appendChild(el('p', 'ct', w.country || t('countryNone')));
+    c.appendChild(el('p', 'ct', w.country ? countryName(w.country) : t('countryNone')));
+    c.appendChild(el('p', 'bio' + (w.bio ? '' : ' none'), w.bio || t('bioNone')));
     c.appendChild(el('p', 'mt', t('mannerT', { n: typeof w.manner === 'number' ? w.manner : 50 })));
     bg.appendChild(c); document.body.appendChild(bg);
     function close() { bg.remove(); document.removeEventListener('keydown', esc); }
@@ -1149,13 +1259,11 @@
       ql.appendChild(li2);
     }
     var mp = myPosts();
-    item('📝', t('goMine'), mp.length, null, mp.map(function (p) { return [(p.requests && p.requests.length ? '🙋' + p.requests.length + ' ' : '') + title(p), function () { open(p, p.requests && p.requests.length ? 'reqs' : null); }]; }));
+    item('📝', t('goMine'), mp.length, null, mp.map(function (p) { return [title(p), function () { open(p); }]; }));
     var cm = myComments();
     item('💬', t('myCmts'), cm.length, null, cm.map(function (x) { return [x.c.text.slice(0, 40), function () { open(x.p, 'c-' + x.c.id); }]; }));
     var rooms = (data.posts || []).filter(function (p) { return myStatus(p) === '참여'; });
     item('👥', t('myRooms'), rooms.length, null, rooms.map(function (p) { return [title(p), function () { open(p); }]; }));
-    var reqs = (data.posts || []).filter(function (p) { return myStatus(p) === '신청'; });
-    item('📨', t('myReqs'), reqs.length, null, reqs.map(function (p) { return [title(p), function () { open(p); }]; }));
     item('⚙️', t('editProfile'), null, function () { me.complete ? openProfile() : openSetup(); });
     item('🚪', t('logout'), null, logout);
     body.appendChild(ql);
@@ -1320,10 +1428,10 @@
     var so = el('select'); so.setAttribute('aria-label', t('sortNew') + ' / ' + t('sortSoon'));
     [['new', 'sortNew'], ['soon', 'sortSoon']].forEach(function (x) { var o = el('option', null, t(x[1])); o.value = x[0]; so.appendChild(o); });
     so.value = state.sort; so.addEventListener('change', function () { state.sort = so.value; state.page = 1; drawList(); }); op.appendChild(so);
-    var pp = el('select'); pp.setAttribute('aria-label', t('perPage', { n: '' }).trim());
+    var pp = el('select', 'ppsel'); pp.setAttribute('aria-label', t('perPage', { n: '' }).trim());
     [10, 15, 20, 30, 50].forEach(function (n) { var o = el('option', null, t('perPage', { n: n })); o.value = n; pp.appendChild(o); });
     pp.value = String(state.per); pp.addEventListener('change', function () { state.per = +pp.value; state.page = 1; drawList(); }); op.appendChild(pp);
-    hd.appendChild(op); app.appendChild(hd);
+    hd.appendChild(op); hd.appendChild(writeBtn('btn btn-primary btn-sm wtop')); app.appendChild(hd);
     if (state.q) { var qc = el('div', 'daychip'); qc.appendChild(el('b', null, '🔍 “' + state.q + '”')); var qx = el('button', null, '✕'); qx.type = 'button'; qx.addEventListener('click', function () { state.q = ''; state.page = 1; toList(); }); qc.appendChild(qx); app.appendChild(qc); }
     app.appendChild(el('ul', 'rows'));
     // 아래: 쪽 번호 + 오른쪽 아래 글쓰기
@@ -1332,6 +1440,33 @@
     drawList();
   }
 
+  // 휴대폰 목록 한 줄 (펨코식): [사진] 제목 [댓글] 👥 / 분류 - 여행인·지역 / 플랜 / 작성 / 닉네임 ♥ / 조회
+  function mobileRow(p, closed) {
+    var mr = el('span', 'mrow'), a = p.author || {};
+    if (a.avatar) { var im = el('img', 'mth'); im.src = a.avatar; im.alt = ''; im.loading = 'lazy'; mr.appendChild(im); } else mr.appendChild(el('span', 'mth none', '👤'));
+    var mb = el('span', 'mb'), l1 = el('span', 'm1');
+    l1.appendChild(el('span', 'tt', title(p)));
+    if (p.comments && p.comments.length) l1.appendChild(el('span', 'cmt-n', '[' + p.comments.length + ']'));
+    l1.appendChild(seatNode(p));
+    if (p.posted === todayStr()) l1.appendChild(el('span', 'nw', 'N'));
+    if (closed) l1.appendChild(el('span', 'st closed', t('st_closed')));
+    if (isMine(p)) l1.appendChild(el('span', 'tag mine', t(p.hidden ? 'hiddenTag' : 'myPost')));
+    else if (myStatus(p) === '참여') l1.appendChild(el('span', 'tag sent', t('joinedTag')));
+    mb.appendChild(l1);
+    var ar = p.area && window.LokoMap ? LokoMap.name(p.area, lang).replace(/\s*\(.*\)$/, '') : '';
+    var l2 = el('span', 'm2x'); l2.appendChild(el('span', 'cat ' + p.cat, t('c_' + p.cat))); l2.appendChild(document.createTextNode(' - ' + t(p.kind) + (ar ? ' · ' + ar : '')));
+    mb.appendChild(l2);
+    var l3 = el('span', 'm3');
+    function part(x) { if (l3.childNodes.length) l3.appendChild(el('i', null, '/')); l3.appendChild(x); }
+    part(el('span', 'pl', '📅 ' + whenText(p, true)));
+    part(el('span', null, postedText(p)));
+    var who = el('span', 'mw'), code = iso(a.country);
+    if (code) { var f = el('span', 'fl fi fi-' + code); f.setAttribute('aria-hidden', 'true'); who.appendChild(f); }
+    who.appendChild(el('span', 'nick', a.nick || '?')); who.appendChild(heartNode(a.manner)); part(who);
+    part(el('span', null, t('viewsN', { n: p.views || 0 })));
+    mb.appendChild(l3); mr.appendChild(mb);
+    return mr;
+  }
   function headRow() {
     var li = el('li', 'head'), r = el('div', 'row'); li.setAttribute('aria-hidden', 'true');
     [['h_cat', 'c-cat'], ['h_title', 'c-title'], ['h_who', 'c-who'], ['h_when', 'c-when'], ['h_date', 'c-date'], ['h_views', 'c-views'], ['h_st', 'c-st']].forEach(function (k) { r.appendChild(el('span', k[1], t(k[0]))); });
@@ -1388,12 +1523,7 @@
       else if (myStatus(p) === '참여') ct.appendChild(el('span', 'tag sent', t('joinedTag')));
       else if (myStatus(p) === '신청') ct.appendChild(el('span', 'tag mine', t('applied')));
       b.appendChild(ct);
-      // 휴대폰 둘째 줄
-      var m2 = el('span', 'm2'); m2.appendChild(catNode(p.cat));
-      m2.appendChild(el('span', null, '·')); m2.appendChild(whoNode(p.author, p.kind, 'w2', true));
-      var wt = whenText(p, true), ar = p.area && window.LokoMap ? LokoMap.name(p.area, lang).replace(/\s*\(.*\)$/, '') : '';
-      m2.appendChild(el('span', 'wt', '· ' + [wt, ar].filter(Boolean).join(' · ')));
-      b.appendChild(m2);
+      b.appendChild(mobileRow(p, closed));
       b.appendChild(whoNode(p.author, p.kind, null, true));
       b.appendChild(el('span', 'c-when', whenText(p, true)));
       b.appendChild(el('span', 'c-date', postedText(p)));
@@ -1529,6 +1659,7 @@
       if (pw !== pw2F.i.value) return flagError(box, err, t('pwMismatch'), pw2F.f);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return flagError(box, err, t('bad_email'), emF.f);
       if (!pfx.st.pic) return flagError(box, err, t('need_photo'), pfx.photoField);
+      if (!pfx.country()) return flagError(box, err, t('need_country'), pfx.countryField);
       var miss = ag.missing(); if (miss.length) return flagError(box, err, t('need_agree'), miss);
       var body = pfx.body(); body.action = 'board_register'; body.username = id; body.password = pw; body.email = em; body.avatar = pfx.st.pic;
       body.agree_privacy = body.agree_safety = body.agree_adult = true;
@@ -1536,8 +1667,8 @@
       post(body).then(function (r) {
         btn.disabled = false;
         if (!r.ok) {
-          var map = { bad_id: idF.f, id_taken: idF.f, bad_pw: pwF.f, bad_email: emF.f, email_taken: emF.f, need_photo: pfx.photoField, bad_photo: pfx.photoField, bad_nick: null, need_agree: ag.missing() };
-          return flagError(box, err, t(r.error || 'sendFail'), map[r.error] || null);
+          var map = { bad_id: idF.f, id_taken: idF.f, bad_pw: pwF.f, bad_email: emF.f, email_taken: emF.f, need_agree: ag.missing() };
+          return flagError(box, err, t(r.error || 'sendFail'), map[r.error] || pfx.errMap(r.error));
         }
         signupSent(id, em);
       });
@@ -1651,9 +1782,12 @@
     col.appendChild(pick); col.appendChild(fi); row.appendChild(col); pf.appendChild(row); pf.appendChild(el('p', 'hint', t('photoHint'))); box.appendChild(pf);
     drawAv();
     var nf = fieldBox(t('nickL'), false), ni = el('input'); ni.maxLength = 16; ni.value = me.nickname || ''; ni.placeholder = me.nick || ''; nf.appendChild(ni); nf.appendChild(el('p', 'hint', t('nickHint'))); box.appendChild(nf);
+    var kf = fieldBox(t('countryL'), true, false), ks = countrySelect(me.country); ks.setAttribute('aria-label', t('countryL')); kf.appendChild(ks); kf.appendChild(el('p', 'hint', t('countryHint'))); box.appendChild(kf);
+    var of = fieldBox(t('bioL'), false), bi = el('textarea'); bi.maxLength = 200; bi.rows = 3; bi.value = me.bio || ''; bi.placeholder = t('bioPh'); of.appendChild(bi); of.appendChild(el('p', 'hint', t('bioHint'))); box.appendChild(of);
     var cf = fieldBox(t('contactL'), false), ci = el('input'); ci.maxLength = 80; ci.value = me.contact || ''; ci.placeholder = t('contactPh'); cf.appendChild(ci); cf.appendChild(el('p', 'hint', t('contactHint'))); box.appendChild(cf);
-    var kf = fieldBox(t('countryL'), false), ki = el('input'); ki.maxLength = 40; ki.value = me.country || ''; ki.placeholder = t('countryPh'); ki.setAttribute('list', 'countries'); kf.appendChild(ki); kf.appendChild(el('p', 'hint', t('countryHint'))); box.appendChild(kf);
-    return { st: st, photoField: pf, body: function () { var b = { nickname: ni.value.trim(), contact: ci.value.trim(), country: ki.value.trim(), lang: lang }; if (st.changed) b.avatar = st.pic; return b; } };
+    return { st: st, photoField: pf, countryField: kf, bioField: of, country: function () { return ks.value; },
+      errMap: function (e) { return e === 'need_photo' || e === 'bad_photo' ? pf : e === 'need_country' ? kf : e === 'bad_bio' ? of : e === 'bad_nick' ? nf : null; },
+      body: function () { var b = { nickname: ni.value.trim(), contact: ci.value.trim(), country: ks.value, bio: bi.value.trim(), lang: lang }; if (st.changed) b.avatar = st.pic; return b; } };
   }
 
   // 가입 마무리: 사진(필수) + 필수 동의 3개 (빨간 *, 안 하면 그 항목으로 돌아감)
@@ -1671,13 +1805,14 @@
     btn.addEventListener('click', function () {
       err.hidden = true;
       if (!pfx.st.pic) return flagError(box, err, t('need_photo'), pfx.photoField);
+      if (!pfx.country()) return flagError(box, err, t('need_country'), pfx.countryField);
       var miss = ag.missing();
       if (miss.length) return flagError(box, err, t('need_agree'), miss);
       var body = pfx.body(); body.action = 'board_profile'; body.token = token; body.agree_privacy = body.agree_safety = body.agree_adult = true;
       btn.disabled = true;
       post(body).then(function (r) {
         btn.disabled = false;
-        if (!r.ok) { var tgt = r.error === 'need_photo' || r.error === 'bad_photo' ? pfx.photoField : r.error === 'need_agree' ? ag.missing() : null; return flagError(box, err, t(r.error || 'sendFail'), tgt); }
+        if (!r.ok) return flagError(box, err, t(r.error || 'sendFail'), r.error === 'need_agree' ? ag.missing() : pfx.errMap(r.error));
         fetchBoard().then(function (d) { if (d.ok) data = d; render(); openWrite(null, false, t('setupDone')); });
       });
     });
@@ -1705,6 +1840,7 @@
     clearOnFix(box);
     save.addEventListener('click', function () {
       err.hidden = msg.hidden = true;
+      if (!pfx.country()) return flagError(box, err, t('need_country'), pfx.countryField);
       var body = pfx.body(); body.action = 'board_profile'; body.token = token;
       if (pn.i.value) {
         if (pn.i.value.length < 8 || !/[a-zA-Z]/.test(pn.i.value) || !/\d/.test(pn.i.value)) return flagError(box, err, t('bad_pw'), pn.f);
@@ -1714,7 +1850,7 @@
       save.disabled = true;
       post(body).then(function (r) {
         save.disabled = false;
-        if (!r.ok) return flagError(box, err, t(r.error || 'sendFail'), r.error === 'bad_photo' ? pfx.photoField : r.error === 'wrong_pw' && po ? po.f : r.error === 'bad_pw' ? pn.f : null);
+        if (!r.ok) return flagError(box, err, t(r.error || 'sendFail'), r.error === 'wrong_pw' && po ? po.f : r.error === 'bad_pw' ? pn.f : pfx.errMap(r.error));
         msg.textContent = '✅ ' + t(body.password_new ? 'pwChanged' : 'saved'); msg.hidden = false;
         [po, pn, pn2].forEach(function (x) { if (x) x.i.value = ''; });
         fetchBoard().then(function (d) { if (d.ok) { data = d; renderTop(); renderProfile(); } });
@@ -1749,28 +1885,41 @@
     var tf = fieldBox(t('titleL'), true, false), ti = el('input'); ti.maxLength = 60; ti.placeholder = t('titlePh'); ti.value = p ? p.title_src : ''; tf.appendChild(ti); box.appendChild(tf);
     var bf = fieldBox(t('bodyL'), true, false), ta = el('textarea'); ta.maxLength = 2000; ta.rows = 8; ta.placeholder = t('bodyPh'); ta.value = p ? p.body_src : '';
     bf.appendChild(ta); bf.appendChild(el('p', 'hint', t('bodyHint'))); box.appendChild(bf);
-    // 날짜
-    var df = fieldBox(t('datesL'), true, false), dr = el('div', 'drow');
-    var fl = el('label', null, t('fromL')), fi = el('input'); fi.type = 'date'; fi.min = todayStr(); fi.value = p ? p.date_from : ''; fl.appendChild(fi);
-    var tl = el('label', null, t('toL')), toi = el('input'); toi.type = 'date'; toi.min = todayStr(); toi.value = p && p.date_to !== p.date_from ? p.date_to : ''; tl.appendChild(toi);
+    // 날짜·시간·장소 (한 칸에 세로로)
+    var df = fieldBox(t('schedL'), true, false), sc = el('div', 'sched');
+    function srow(icon, label, ctrls, opt) {
+      var r = el('div', 'srow'), l = el('span', 'sl'); l.appendChild(el('span', 'si', icon)); l.appendChild(document.createTextNode(label));
+      if (opt) l.appendChild(el('small', null, t('optional')));
+      var c = el('div', 'sc'); ctrls.forEach(function (x) { c.appendChild(x); }); r.appendChild(l); r.appendChild(c); sc.appendChild(r); return r;
+    }
+    var fi = el('input'); fi.type = 'date'; fi.min = todayStr(); fi.value = p ? p.date_from : ''; fi.setAttribute('aria-label', t('fromL2'));
+    var toi = el('input'); toi.type = 'date'; toi.min = (p && p.date_from) || todayStr(); toi.value = p && p.date_to !== p.date_from ? p.date_to : ''; toi.setAttribute('aria-label', t('toL2'));
     fi.addEventListener('change', function () { toi.min = fi.value || todayStr(); if (toi.value && toi.value < fi.value) toi.value = ''; });
-    dr.appendChild(fl); dr.appendChild(tl); df.appendChild(dr); box.appendChild(df);
+    var tsel = el('select'), o0 = el('option', null, t('timeNone')); o0.value = ''; tsel.appendChild(o0); tsel.setAttribute('aria-label', t('timeL'));
+    for (var hh = 7; hh <= 21; hh++) ['00', '30'].forEach(function (mm) { if (hh === 21 && mm === '30') return; var v0 = (hh < 10 ? '0' : '') + hh + ':' + mm, o = el('option', null, v0); o.value = v0; tsel.appendChild(o); });
+    tsel.value = (p && p.time) || '';
+    var pli = el('input'); pli.maxLength = 40; pli.placeholder = t('placePh2'); pli.value = (p && p.place) || ''; pli.setAttribute('aria-label', t('placeL'));
+    var rowFrom = srow('📅', t('fromL2'), [fi]);
+    var rowTo = srow('', t('toL2'), [toi, el('span', 'sh', t('toHint'))], true);
+    var rowTime = srow('🕑', t('timeL'), [tsel], true);
+    var rowPlace = srow('📍', t('placeL'), [pli], true);
     // 지역 (지도)
-    var af = fieldBox(t('areaL'), true, false), mapEl = el('div', 'mapbox'), alab = el('p', 'arealab', t('areaPick'));
+    var mapEl = el('div', 'mapbox'), alab = el('p', 'arealab', t('areaPick'));
     var area = p ? { lat: p.lat, lng: p.lng, radius: p.radius, area: p.area } : null, picker = null;
     var spots = el('div', 'spots'), rs = el('select', 'rsel');
     [500, 1000, 1500, 2000, 3000, 5000, 10000].forEach(function (r) { var o = el('option', null, t('radiusL') + ' ' + km(r)); o.value = r; rs.appendChild(o); });
     rs.value = String(area ? [500, 1000, 1500, 2000, 3000, 5000, 10000].reduce(function (a, b) { return Math.abs(b - area.radius) < Math.abs(a - area.radius) ? b : a; }) : 1500);
     function showArea() { alab.textContent = area ? '📍 ' + [areaText(area), t('radiusX', { r: km(area.radius) })].join(' · ') : t('areaPick'); }
     showArea();
-    af.appendChild(el('p', 'hint', t('areaHint'))); af.appendChild(mapEl); af.appendChild(alab);
-    LokoMap.spots(lang).forEach(function (s) {
-      var b = el('button', 'spot', s.label); b.type = 'button';
-      b.addEventListener('click', function () { rs.value = String(s.radius); if (picker) picker.set({ lat: s.lat, lng: s.lng, radius: s.radius }, true); });
+    LokoMap.spots(lang).forEach(function (s0) {
+      var b = el('button', 'spot', s0.label); b.type = 'button';
+      b.addEventListener('click', function () { rs.value = String(s0.radius); if (picker) picker.set({ lat: s0.lat, lng: s0.lng, radius: s0.radius }, true); });
       spots.appendChild(b);
     });
-    spots.appendChild(rs); af.appendChild(spots); box.appendChild(af);
+    spots.appendChild(rs);
+    var rowArea = srow('🗺', t('areaL'), [el('span', 'sh', t('areaHint')), spots, mapEl, alab]);
     rs.addEventListener('change', function () { if (picker && area) picker.set({ lat: area.lat, lng: area.lng, radius: +rs.value }, true); });
+    df.appendChild(sc); df.appendChild(el('p', 'hint', t('schedHint'))); box.appendChild(df);
     // 모집 인원
     var rf = fieldBox(t('roomL'), true, false), rsz = el('select');
     var minSize = p ? Math.max(2, p.seats.filled) : 2;
@@ -1783,21 +1932,21 @@
     box.appendChild(el('p', 'rules-mini', t('rules')));
     clearOnFix(box);
     pv.appendChild(box); pageBottom();
-    LokoMap.picker(mapEl, area, lang, function (v) { area = v; af.classList.remove('invalid'); showArea(); }).then(function (pk) { picker = pk; }, function () { alab.textContent = t('fail'); });
+    LokoMap.picker(mapEl, area, lang, function (v) { area = v; rowArea.classList.remove('invalid'); showArea(); }).then(function (pk) { picker = pk; }, function () { alab.textContent = t('fail'); });
     go.addEventListener('click', function () {
       err.hidden = true;
       if (!kind) return flagError(box, err, t('bad_kind'), kf);
       if (ti.value.trim().length < 2) return flagError(box, err, t('bad_title'), tf);
       if (ta.value.trim().length < 5) return flagError(box, err, t('bad_body'), bf);
-      if (!fi.value || fi.value < todayStr() && !(p && (toi.value || fi.value) >= todayStr())) return flagError(box, err, t('bad_dates'), df);
-      if (!area) return flagError(box, err, t('bad_area'), af);
+      if (!fi.value || fi.value < todayStr() && !(p && (toi.value || fi.value) >= todayStr())) return flagError(box, err, t('bad_dates'), rowFrom);
+      if (!area) return flagError(box, err, t('bad_area'), rowArea);
       go.disabled = true; go.textContent = t('posting');
       var body = { action: 'board_post', token: token, lang: lang, kind: kind, cat: cs.value, title: ti.value.trim(), body: ta.value.trim(),
-        date_from: fi.value, date_to: toi.value || fi.value, lat: area.lat, lng: area.lng, radius: area.radius, room_size: +rsz.value };
+        date_from: fi.value, date_to: toi.value || fi.value, meet_time: tsel.value, place: pli.value.trim(), lat: area.lat, lng: area.lng, radius: area.radius, room_size: +rsz.value };
       if (p) body.id = p.id;
       post(body).then(function (r) {
         go.disabled = false; go.textContent = t(p ? 'saveEdit' : 'postBtn');
-        if (!r.ok) { var map = { bad_kind: kf, bad_title: tf, bad_body: bf, blocked: bf, bad_dates: df, bad_area: af, bad_size: rf }; return flagError(box, err, t(r.error || 'sendFail'), map[r.error] || null); }
+        if (!r.ok) { var map = { bad_kind: kf, bad_title: tf, bad_body: bf, blocked: bf, bad_dates: rowFrom, bad_area: rowArea, bad_time: rowTime, unsafe: rowPlace, bad_size: rf }; return flagError(box, err, t(r.error || 'sendFail'), map[r.error] || null); }
         state.view = ''; history.replaceState({ v: r.id }, '', urlFor(r.id));
         fetchBoard().then(function (d) { if (!d.ok) return; data = d; render(); var q = postById(r.id); if (q) open(q, null, true); });
       });
@@ -1836,7 +1985,7 @@
       try { var c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); if (c) { var d = JSON.parse(c.raw); (d.posts || []).forEach(function (x) { if (x.id === p.id) x.views = r.views; }); c.raw = JSON.stringify(d); localStorage.setItem(cacheKey(), JSON.stringify(c)); } } catch (e) {}
     });
   }
-  // 글 보기 페이지. focus: 'reqs' 또는 'c-댓글id'면 그 위치로 이동
+  // 글 보기 페이지. focus: 'people' 또는 'c-댓글id'면 그 위치로 이동
   function open(p, focus, noPush) {
     countView(p);
     var same = state.view === p.id, y = window.scrollY;
@@ -1850,26 +1999,14 @@
     if (p.hidden) pv.appendChild(el('p', 'closed-banner', t('hiddenNote')));
     else if (closedOf(p)) pv.appendChild(el('p', 'closed-banner', t('closedNote')));
     if (isMine(p)) pv.appendChild(ownerBar(p));
-    pv.appendChild(seatLine(p));
     pv.appendChild(el('div', 'pv-note', p.body));
     if (p.body_src && (p.body !== p.body_src || p.title !== p.title_src)) {
       var o = el('details', 'orig'); o.appendChild(el('summary', null, t('autoTr') + ' ' + t('orig'))); o.appendChild(el('p', null, p.title_src)); o.appendChild(el('p', 'pv-note', p.body_src)); pv.appendChild(o);
     }
-    // 날짜·지역 (휴대폰은 접기)
-    var info = el('details', 'pv-info'), sm = el('summary');
-    sm.textContent = '📋 ' + t('detailInfo') + ' · ' + [whenText(p, true), areaText(p)].filter(Boolean).join(' · ');
-    var dl = el('dl');
-    [[t('dateLbl'), whenText(p)], [t('areaLbl'), [areaText(p), t('radiusX', { r: km(p.radius) })].join(' · ')]].forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
-    info.appendChild(sm); info.appendChild(dl);
-    var mapEl = el('div', 'mapbox view'); info.appendChild(mapEl); info.appendChild(el('p', 'hint', t('mapNote')));
-    pv.appendChild(info);
-    var drawn = false;
-    function drawMap() { if (drawn || !info.open) return; drawn = true; LokoMap.view(mapEl, { lat: p.lat, lng: p.lng, radius: p.radius }, lang).catch(function () { mapEl.hidden = true; }); }
-    info.addEventListener('toggle', drawMap);
-    if (!isPhone()) info.open = true; drawMap();
-    if (p.requests) { var rb = requestBox(p); rb.id = 'reqs'; pv.appendChild(rb); }
-    if (p.members) pv.appendChild(roomBox(p));
-    pv.appendChild(joinBox(p));
+    // 날짜·시간·장소·지역: 한 카드에 세로로
+    var sc = schedCard(p); pv.appendChild(sc);
+    LokoMap.view(sc.querySelector('.mapbox'), { lat: p.lat, lng: p.lng, radius: p.radius }, lang).catch(function () { sc.querySelector('.mapbox').hidden = true; });
+    var pb = peopleBox(p); pb.id = 'people'; pv.appendChild(pb);
     pv.appendChild(commentBox(p));
     pageBottom();
     if (same && !focus) window.scrollTo(0, y);
@@ -1898,26 +2035,68 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})\s*(\d{2}:\d{2})?/.exec(s || ''); if (!m) return '';
     return (s.slice(0, 10) === todayStr() ? '' : m[2] + '.' + m[3] + ' ') + (m[4] || '');
   }
-  // 댓글: 가입을 마친 사람 누구나 (마감된 글은 같은 방 사람만)
+  // 날짜·시간·장소·지역 카드 (세로)
+  function schedCard(p) {
+    var box = el('section', 'sched view');
+    function row(icon, label, val, cls) {
+      var r = el('div', 'srow' + (cls ? ' ' + cls : '')), l = el('span', 'sl'); l.appendChild(el('span', 'si', icon)); l.appendChild(document.createTextNode(label));
+      var c = el('div', 'sc'); if (typeof val === 'string') c.textContent = val; else c.appendChild(val);
+      r.appendChild(l); r.appendChild(c); box.appendChild(r); return c;
+    }
+    row('📅', t('dateLbl'), whenText(p));
+    row('🕑', t('timeLbl'), p.time || t('tbd'), p.time ? '' : 'tbd');
+    row('📍', t('placeLbl'), p.place || t('tbd'), p.place ? '' : 'tbd');
+    var ac = row('🗺', t('areaLbl'), [areaText(p), t('radiusX', { r: km(p.radius) })].join(' · '));
+    var mapEl = el('div', 'mapbox view'); ac.appendChild(mapEl); ac.appendChild(el('p', 'hint', t('mapNote')));
+    return box;
+  }
+  // 참여자 (공개): 글쓴이 + 참여자. 같은 방이면 연락 방법, 글쓴이는 내보내기, 참여자는 나가기
+  function peopleBox(p) {
+    var box = el('section', 'room people'), h = el('h3', null, '👥 ' + t('members') + ' '); h.appendChild(seatNode(p));
+    if (isMine(p)) h.appendChild(stepper(p));
+    box.appendChild(h);
+    var inRoom = !!p.members;
+    var list = inRoom ? p.members : [{ owner: true, who: p.author }].concat((p.people || []).map(function (x) { return { who: x.who }; }));
+    if (inRoom && !isMine(p)) { box.appendChild(el('p', 'msg-ok', t('joinedNote'))); box.lastChild.style.marginBottom = '8px'; }
+    if (inRoom && !data.me.contact) { var ac = el('p', 'msg-info'); ac.appendChild(document.createTextNode(t('addContact') + ' ')); var g = el('button', 'mini', t('editProfile')); g.type = 'button'; g.addEventListener('click', function () { openProfile(); }); ac.appendChild(g); ac.style.marginBottom = '8px'; box.appendChild(ac); }
+    list.forEach(function (m) {
+      var c = el('div', 'mem' + (m.mine ? ' me' : '')), w = whoNode(m.who);
+      if (m.owner) w.appendChild(el('span', 'au-tag', t('author'))); else if (m.mine) w.appendChild(el('span', 'tag mine', t('meTag')));
+      c.appendChild(w);
+      var side = el('span', 'mact');
+      if (isMine(p) && !m.owner && m.id) { var rm = el('button', 'mini warn', t('removeM')); rm.type = 'button'; rm.addEventListener('click', function () { act('board_join_answer', { apply_id: m.id, answer: 'remove' }, p, t('removeAsk')); }); side.appendChild(rm); }
+      if (m.mine && !m.owner) { var lv = el('button', 'mini warn', t('leave')); lv.type = 'button'; lv.addEventListener('click', function () { act('board_leave', { post_id: p.id }, p, t('leaveAsk')); }); side.appendChild(lv); }
+      c.appendChild(side);
+      if (inRoom) {
+        var ct = el('div', 'ct'); ct.appendChild(el('b', null, t('contact'))); ct.appendChild(el('span', null, m.contact || t('noContact')));
+        if (m.contact && !m.mine) {
+          var cp = el('button', 'mini', t('copy')); cp.type = 'button';
+          cp.addEventListener('click', function () { try { navigator.clipboard.writeText(m.contact).then(function () { cp.textContent = t('copied'); }); } catch (e) {} });
+          ct.appendChild(cp);
+        }
+        c.appendChild(ct);
+      }
+      box.appendChild(c);
+    });
+    var hint = isMine(p) ? t('ownerHint') : inRoom ? '' : closedOf(p) ? t('closedNote') : t('joinHint');
+    if (hint) box.appendChild(el('p', 'hint', hint));
+    if (inRoom) box.appendChild(el('p', 'rules-mini', t('rules')));
+    return box;
+  }
+  // 댓글 + 답글(한 단계). 글쓴이는 댓글 단 사람을 '참여자로 추가'
   function commentBox(p) {
     var box = el('section', 'cmts'), list0 = p.comments || [];
     var h = el('h3', null, t('cmt') + ' '); h.appendChild(el('b', null, String(list0.length))); box.appendChild(h);
-    var ul = el('ul');
+    var ul = el('ul'), byId = {}, kids = {}, tops = [];
+    var canC = !!(data.me && data.me.cc && data.me.cc[p.id] === 'ok');
+    list0.forEach(function (c) { byId[c.id] = c; });
+    list0.forEach(function (c) { if (c.parent && byId[c.parent]) (kids[c.parent] = kids[c.parent] || []).push(c); else tops.push(c); });
     if (!list0.length) { ul.appendChild(el('li', 'empty', t('cmtNone'))); ul.lastChild.style.padding = '12px 0'; }
-    list0.forEach(function (c) {
-      var li = el('li', 'cm' + (c.author ? ' au' : '')), hd = el('div', 'cm-h'); li.id = 'c-' + c.id;
-      hd.appendChild(whoNode(c.who));
-      if (c.author) hd.appendChild(el('span', 'au-tag', t('author')));
-      if (c.mine && !c.author) hd.appendChild(el('span', 'tag mine', t('cmtMine')));
-      hd.appendChild(el('span', 'tm', fmtAt(c.at)));
-      li.appendChild(hd); li.appendChild(el('p', null, c.text));
-      if (c.src && c.src !== c.text) { var o = el('details', 'orig'); o.appendChild(el('summary', null, t('autoTr') + ' ' + t('orig'))); o.appendChild(el('p', null, c.src)); li.appendChild(o); }
-      var act = el('div', 'cm-act');
-      if (c.mine) act.appendChild(cmBtn(t('delC'), t('delCAsk'), 'board_comment_hide', c, p));
-      else if (isMine(p)) act.appendChild(cmBtn(t('hideC'), t('hideCAsk'), 'board_comment_hide', c, p));
-      if (ready() && !c.mine) act.appendChild(c.reported ? el('span', null, t('reported')) : cmBtn(t('report'), t('reportAsk'), 'board_comment_report', c, p));
-      if (act.childNodes.length) li.appendChild(act);
-      ul.appendChild(li);
+    tops.forEach(function (c) {
+      var slot = el('li', 're-slot'); slot.hidden = true;
+      ul.appendChild(cmItem(c, p, false, canC ? slot : null));
+      (kids[c.id] || []).forEach(function (r) { ul.appendChild(cmItem(r, p, true, null)); });
+      ul.appendChild(slot);
     });
     box.appendChild(ul);
     if (!data.me) {
@@ -1927,20 +2106,65 @@
     }
     var why = data.me.cc ? (data.me.cc[p.id] || 'closed') : 'closed';
     if (why !== 'ok') { box.appendChild(el('p', 'msg-info', t(why === 'closed' ? 'closedNote' : why))); return box; }
-    var f = el('div', 'cm-form'), ta = el('textarea'), b = el('button', null, t('cmtSend'));
-    ta.maxLength = 300; ta.placeholder = t('cmtPh'); ta.setAttribute('aria-label', t('cmt')); b.type = 'button';
+    box.appendChild(cmForm(p, null, t('cmtPh')));
+    box.appendChild(el('p', 'hint', t('cmtHint')));
+    return box;
+  }
+  function cmForm(p, parent, ph) {
+    var wrap = el('div'), f = el('div', 'cm-form'), ta = el('textarea'), b = el('button', null, t('cmtSend'));
+    ta.maxLength = 300; ta.placeholder = ph; ta.setAttribute('aria-label', parent ? t('reply') : t('cmt')); b.type = 'button';
     var err = el('p', 'msg-err'); err.hidden = true;
     b.addEventListener('click', function () {
       var text = ta.value.trim(); if (!text) { err.textContent = t('empty'); err.hidden = false; return; }
       b.disabled = true; err.hidden = true;
-      post({ action: 'board_comment', token: token, post_id: p.id, text: text }).then(function (r) {
+      var body = { action: 'board_comment', token: token, post_id: p.id, text: text }; if (parent) body.parent_id = parent.id;
+      post(body).then(function (r) {
         if (r.ok) { reload(p.id); return; }
         b.disabled = false; err.textContent = t(r.error || 'sendFail'); err.hidden = false;
       });
     });
-    f.appendChild(ta); f.appendChild(b); box.appendChild(f); box.appendChild(err);
-    box.appendChild(el('p', 'hint', t('cmtHint')));
-    return box;
+    f.appendChild(ta); f.appendChild(b); wrap.appendChild(f); wrap.appendChild(err); wrap._ta = ta; return wrap;
+  }
+  function cmItem(c, p, isReply, slot) {
+    var li = el('li', 'cm' + (c.author ? ' au' : '') + (isReply ? ' re' : '')), hd = el('div', 'cm-h'); li.id = 'c-' + c.id;
+    if (isReply) hd.appendChild(el('span', 're-mark', '↳'));
+    hd.appendChild(whoNode(c.who));
+    if (c.author) hd.appendChild(el('span', 'au-tag', t('author')));
+    else if (c.member) hd.appendChild(el('span', 'tag mem-tag', t('memberTag')));
+    if (c.mine && !c.author) hd.appendChild(el('span', 'tag mine', t('cmtMine')));
+    hd.appendChild(el('span', 'tm', fmtAt(c.at)));
+    li.appendChild(hd); li.appendChild(el('p', null, c.text));
+    if (c.src && c.src !== c.text) { var o = el('details', 'orig'); o.appendChild(el('summary', null, t('autoTr') + ' ' + t('orig'))); o.appendChild(el('p', null, c.src)); li.appendChild(o); }
+    var ac = el('div', 'cm-act');
+    if (slot) {
+      var rb = el('button', null, '💬 ' + t('reply')); rb.type = 'button';
+      rb.addEventListener('click', function () {
+        if (!slot.firstChild) slot.appendChild(cmForm(p, c, t('replyPh')));
+        slot.hidden = !slot.hidden; if (!slot.hidden) slot.firstChild._ta.focus();
+      });
+      ac.appendChild(rb);
+    }
+    // 글쓴이: 댓글 단 사람을 참여자로 끌어옴
+    if (isMine(p) && !c.author && !c.member && !p.hidden) {
+      if (c.left) ac.appendChild(el('span', 'leftnote', t('leftTag')));
+      else if (!closedOf(p)) {
+        var ab = el('button', 'add-mem', '＋ ' + t('addMember')); ab.type = 'button';
+        ab.addEventListener('click', function () {
+          if (!window.confirm(t('addAsk', { n: (c.who && c.who.nick) || '' }))) return;
+          ab.disabled = true;
+          post({ action: 'board_add_member', token: token, comment_id: c.id }).then(function (r) {
+            if (r.ok) { reload(p.id).then(function () { var tg = document.getElementById('people'); if (tg) { tg.scrollIntoView({ behavior: 'smooth', block: 'center' }); tg.classList.add('flash'); } }); return; }
+            ab.disabled = false; window.alert(t(r.error || 'sendFail'));
+          });
+        });
+        ac.appendChild(ab);
+      }
+    }
+    if (c.mine) ac.appendChild(cmBtn(t('delC'), t('delCAsk'), 'board_comment_hide', c, p));
+    else if (isMine(p)) ac.appendChild(cmBtn(t('hideC'), t('hideCAsk'), 'board_comment_hide', c, p));
+    if (ready() && !c.mine) ac.appendChild(c.reported ? el('span', null, t('reported')) : cmBtn(t('report'), t('reportAsk'), 'board_comment_report', c, p));
+    if (ac.childNodes.length) li.appendChild(ac);
+    return li;
   }
   function cmBtn(label, ask, action, c, p) {
     var b = el('button', null, label); b.type = 'button';
@@ -1952,131 +2176,25 @@
     return b;
   }
 
-  // 인원 줄: 👥 2/4명 + (글쓴이) 인원 조절
-  function seatLine(p) {
-    var box = el('div', 'seatline'); box.appendChild(seatNode(p));
-    if (!isMine(p)) return box;
+  // 글쓴이: 모집 인원 − / +
+  function stepper(p) {
     var x = p.seats || { filled: 1, cap: 2 }, st = el('span', 'stepper');
     var minus = el('button', null, '−'), num = el('span', null, t('roomSize') + ' ' + x.cap), plus = el('button', null, '+');
     minus.type = plus.type = 'button'; minus.disabled = x.cap <= Math.max(2, x.filled); plus.disabled = x.cap >= 12;
+    minus.setAttribute('aria-label', t('roomSize') + ' −1'); plus.setAttribute('aria-label', t('roomSize') + ' +1');
     function setSize(n) {
       minus.disabled = plus.disabled = true;
-      post({ action: 'board_post', token: token, id: p.id, lang: lang, kind: p.kind, cat: p.cat, title: p.title_src, body: p.body_src, date_from: p.date_from, date_to: p.date_to, lat: p.lat, lng: p.lng, radius: p.radius, room_size: n })
+      post({ action: 'board_post', token: token, id: p.id, lang: lang, kind: p.kind, cat: p.cat, title: p.title_src, body: p.body_src, date_from: p.date_from, date_to: p.date_to, meet_time: p.time || '', place: p.place || '', lat: p.lat, lng: p.lng, radius: p.radius, room_size: n })
         .then(function (r) { if (r.ok) reload(p.id); else { window.alert(t(r.error || 'sendFail')); open(p); } });
     }
     minus.addEventListener('click', function () { setSize(x.cap - 1); }); plus.addEventListener('click', function () { setSize(x.cap + 1); });
-    st.appendChild(minus); st.appendChild(num); st.appendChild(plus); box.appendChild(st);
-    return box;
+    st.appendChild(minus); st.appendChild(num); st.appendChild(plus);
+    return st;
   }
   function act(action, body, p, ask) {
     if (ask && !window.confirm(ask)) return;
     body.action = action; body.token = token;
     post(body).then(function (r) { if (r.ok) reload(p.id); else window.alert(t(r.error || 'sendFail')); });
-  }
-  // 글쓴이: 참여 신청 목록
-  function requestBox(p) {
-    var box = el('section', 'room'), h = el('h3', null, t('reqs') + ' '); h.appendChild(el('b', null, String(p.requests.length))); box.appendChild(h);
-    if (!p.requests.length) { box.appendChild(el('p', 'msg-info', t('reqNone'))); return box; }
-    p.requests.forEach(function (r) {
-      var c = el('div', 'jreq'), hd = el('div', 'cm-h'); hd.appendChild(whoNode(r.who)); hd.appendChild(el('span', 'tm', fmtAt(r.at)));
-      c.appendChild(hd); if (r.message) c.appendChild(el('p', null, '“' + r.message + '”'));
-      var a = el('div', 'acts'), ok = el('button', 'btn btn-primary btn-sm', t('accept')), no = el('button', 'btn btn-line btn-sm', t('decline'));
-      ok.type = no.type = 'button';
-      ok.addEventListener('click', function () { act('board_join_answer', { apply_id: r.id, answer: 'accept' }, p, null); });
-      no.addEventListener('click', function () { act('board_join_answer', { apply_id: r.id, answer: 'decline' }, p, t('declineAsk')); });
-      a.appendChild(ok); a.appendChild(no); c.appendChild(a); box.appendChild(c);
-    });
-    return box;
-  }
-  // 같은 방(글쓴이·참여자)만: 연락 방법 + 모임 약속
-  function roomBox(p) {
-    var box = el('section', 'room'), h = el('h3', null, t('members') + ' '); h.appendChild(seatNode(p)); box.appendChild(h);
-    if (!isMine(p)) { box.appendChild(el('p', 'msg-ok', t('joinedNote'))); box.lastChild.style.marginBottom = '8px'; }
-    if (!data.me.contact) { var ac = el('p', 'msg-info'); ac.appendChild(document.createTextNode(t('addContact') + ' ')); var g = el('button', 'mini', t('editProfile')); g.type = 'button'; g.addEventListener('click', function () { openProfile(); }); ac.appendChild(g); ac.style.marginBottom = '8px'; box.appendChild(ac); }
-    p.members.forEach(function (m) {
-      var c = el('div', 'mem' + (m.mine ? ' me' : '')), w = whoNode(m.who);
-      if (m.owner) w.appendChild(el('span', 'au-tag', t('author')));
-      c.appendChild(w); c.appendChild(el('span'));
-      var ct = el('div', 'ct'); ct.appendChild(el('b', null, t('contact'))); ct.appendChild(el('span', null, m.contact || t('noContact')));
-      if (m.contact && !m.mine) {
-        var cp = el('button', 'mini', t('copy')); cp.type = 'button';
-        cp.addEventListener('click', function () { try { navigator.clipboard.writeText(m.contact).then(function () { cp.textContent = t('copied'); }); } catch (e) {} });
-        ct.appendChild(cp);
-      }
-      if (isMine(p) && !m.owner) { var rm = el('button', 'mini warn', t('removeM')); rm.type = 'button'; rm.addEventListener('click', function () { act('board_join_answer', { apply_id: m.id, answer: 'remove' }, p, t('removeAsk')); }); ct.appendChild(rm); }
-      c.appendChild(ct); box.appendChild(c);
-    });
-    // 모임 약속
-    var ph = el('h3', null, '📅 ' + t('plan')); ph.style.marginTop = '14px'; box.appendChild(ph);
-    if (p.plan) {
-      var pb = el('div', 'planbox'); pb.appendChild(el('b', null, fmtDate(p.plan.date) + ' ' + p.plan.time)); pb.appendChild(document.createElement('br'));
-      pb.appendChild(document.createTextNode('📍 ' + p.plan.place)); if (p.plan.note) { pb.appendChild(document.createElement('br')); pb.appendChild(document.createTextNode('💬 ' + p.plan.note)); }
-      box.appendChild(pb);
-    } else box.appendChild(el('p', 'msg-info', t('planNone')));
-    if (isMine(p)) box.appendChild(planForm(p));
-    box.appendChild(el('p', 'rules-mini', t('rules')));
-    if (!isMine(p)) { var lv = el('button', 'btn btn-line btn-sm', t('leave')); lv.type = 'button'; lv.style.marginTop = '10px';
-      lv.addEventListener('click', function () { act('board_leave', { post_id: p.id }, p, t('leaveAsk')); });
-      box.appendChild(lv); }
-    return box;
-  }
-  function planForm(p) {
-    var f = el('div', 'mform'), pl = p.plan || {};
-    var lo = [todayStr(), p.date_from || ''].sort().pop();
-    var dl = el('label', null, t('planDate')), di = el('input'); di.type = 'date'; di.min = todayStr(); di.value = pl.date || lo; dl.appendChild(di);
-    var tl = el('label', null, t('planTime')), ts = el('select');
-    for (var h = 7; h <= 21; h++) ['00', '30'].forEach(function (mm) { if (h === 21 && mm === '30') return; var v0 = (h < 10 ? '0' : '') + h + ':' + mm, o = el('option', null, v0); o.value = v0; ts.appendChild(o); });
-    ts.value = pl.time || '14:00'; tl.appendChild(ts);
-    var plc = el('label', 'full', t('planPlace')), pi = el('input'); pi.maxLength = 60; pi.placeholder = t('planPlacePh'); pi.value = pl.place || ''; plc.appendChild(pi);
-    var nl = el('label', 'full', t('planNote')), ni = el('input'); ni.maxLength = 200; ni.placeholder = t('planNotePh'); ni.value = pl.note || ''; nl.appendChild(ni);
-    var err = el('p', 'msg-err full'); err.hidden = true;
-    var btns = el('div', 'btns'), save = el('button', 'btn btn-primary', t('planSave')), clr = el('button', 'btn btn-line', t('planClear'));
-    save.type = clr.type = 'button';
-    save.addEventListener('click', function () {
-      var place = pi.value.trim();
-      if (place.length < 2) { err.textContent = t('bad_place'); err.hidden = false; return; }
-      save.disabled = true; err.hidden = true;
-      post({ action: 'board_plan', token: token, post_id: p.id, date: di.value, time: ts.value, place: place, note: ni.value.trim() }).then(function (r) {
-        if (r.ok) { reload(p.id); return; } save.disabled = false; err.textContent = t(r.error || 'sendFail'); err.hidden = false; });
-    });
-    clr.addEventListener('click', function () { act('board_plan', { post_id: p.id }, p, null); });
-    btns.appendChild(clr); btns.appendChild(save);
-    [dl, tl, plc, nl, err, btns].forEach(function (x) { f.appendChild(x); });
-    var hint = el('p', 'hint full', t('planHint')); hint.style.cssText = 'font-size:12px;color:var(--ink-3);margin:4px 0 0'; f.appendChild(hint);
-    return f;
-  }
-
-  // 참여 신청 (글쓴이가 아닌 사람)
-  function joinBox(p) {
-    var box = el('div', 'join'), st = myStatus(p);
-    if (isMine(p) || st === '참여') return box;
-    if (st === '신청') {
-      box.appendChild(el('p', 'msg-ok', t('pendingNote')));
-      var cx = el('button', 'btn btn-line btn-sm', t('cancelApply')); cx.type = 'button'; cx.style.marginTop = '8px';
-      cx.addEventListener('click', function () { act('board_leave', { post_id: p.id }, p, t('cancelAsk')); });
-      box.appendChild(cx); box.appendChild(el('p', 'rules-mini', t('rules'))); return box;
-    }
-    if (st === '거절' || st === '내보냄') { box.appendChild(el('p', 'msg-info', t('declined'))); return box; }
-    if (closedOf(p)) { box.appendChild(el('p', 'msg-info', p.full ? t('fullTag') + ' · ' + t('closedNote') : t('closedNote'))); return box; }
-    if (!data.me) { var jd = el('button', 'btn btn-primary', t('loginToJoin')); jd.type = 'button'; jd.disabled = true; jd.style.width = '100%'; box.appendChild(jd); }
-    else if (!data.me.complete) { box.appendChild(el('p', 'msg-info', t('setupNeed'))); var sg = el('button', 'btn btn-primary', t('setupGo')); sg.type = 'button'; sg.style.marginTop = '8px'; sg.addEventListener('click', function () { openSetup(); }); box.appendChild(sg); }
-    else {
-      var lab = el('label', null, t('msgL')); lab.htmlFor = 'msg';
-      var ta = el('textarea'); ta.id = 'msg'; ta.maxLength = 500; ta.placeholder = t('msgPh');
-      var x = p.seats || { filled: 1, cap: 2 };
-      var btn = el('button', 'btn btn-primary', t('send') + ' (' + t('seatsLbl', { f: x.filled, c: x.cap }) + ')'); btn.type = 'button';
-      var err = el('p', 'msg-err'); err.hidden = true;
-      btn.addEventListener('click', function () {
-        btn.disabled = true; btn.textContent = t('sending'); err.hidden = true;
-        post({ action: 'board_apply', token: token, post_id: p.id, message: ta.value.trim() }).then(function (r) {
-          if (r.ok) { reload(p.id); return; }
-          err.textContent = t(r.error || 'sendFail'); err.hidden = false; btn.disabled = false; btn.textContent = t('send');
-        });
-      });
-      box.appendChild(lab); box.appendChild(ta); box.appendChild(el('p', 'hint', t('msgHint'))); box.appendChild(btn); box.appendChild(err);
-    }
-    box.appendChild(el('p', 'rules-mini', t('rules')));
-    return box;
   }
 
   load();
